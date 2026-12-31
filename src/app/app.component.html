@@ -1,0 +1,58 @@
+<div class="app-shell" dir="rtl" *ngIf="store.authenticated; else loginScreen">
+  <aside class="sidebar">
+    <a class="brand" href="#" (click)="$event.preventDefault(); view='records'">
+      <span class="brand-mark">ر</span><span><b>الرحمة</b><small>إدارة النقلات</small></span>
+    </a>
+    <div class="side-label">القائمة</div>
+    <button class="nav-item" [class.selected]="view==='records'" (click)="view='records'"><span>▤</span> السجلات الشهرية</button>
+    <button class="nav-item" [class.selected]="view==='clients'" (click)="view='clients'"><span>◫</span> العملاء</button>
+    <button class="nav-item" [class.selected]="view==='people'" (click)="view='people'"><span>♧</span> السائقون والمقاولون</button>
+    <div class="side-foot"><span class="local-dot"></span><span>نسخة تجريبية محلية<small>البيانات على هذا الجهاز فقط</small></span></div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar"><div class="crumb">الرحمة <span>/</span> {{ view==='records' ? 'السجلات الشهرية' : view==='clients' ? 'العملاء' : 'دليل التشغيل' }}</div><button class="user-chip logout" (click)="logout()"><span class="avatar">{{store.username.slice(0,1)}}</span><span>{{store.username}}<small>تسجيل الخروج</small></span><span class="chevron">↪</span></button></header>
+    <div class="api-error" *ngIf="actionError">{{actionError}}</div>
+    <div class="loading-state" *ngIf="store.loading"><span></span> جارٍ تحميل السجلات...</div>
+
+    <section class="page" *ngIf="view==='records'">
+      <div class="page-heading"><div><p class="eyebrow">إدارة الرحلات اليومية</p><h1>السجلات الشهرية</h1><p class="intro">اجمع نقلات كل عميل في سجل واحد، وراجع الإجمالي قبل التصدير.</p></div><button class="primary" (click)="createRecord()"><span>＋</span> سجل شهري جديد</button></div>
+
+      <div class="record-switcher"><div class="record-label"><span class="record-icon">▤</span><div><small>السجل المفتوح</small><strong>{{active?.name || 'لا يوجد سجل'}}</strong></div></div><select aria-label="اختيار سجل" [(ngModel)]="activeId"><option *ngIf="store.records.length===0" value="" disabled>أنشئ سجلاً شهرياً أولاً</option><option *ngFor="let r of store.records" [value]="r.id">{{r.name}}</option></select><div class="record-meta"><span class="green-dot"></span>{{active?.trips?.length || 0}} نقلات مسجلة</div></div>
+
+      <div class="empty-record-cta" *ngIf="!active"><div><b>لا يوجد سجل شهري مفتوح</b><span>أنشئ سجلاً للعميل والشهر أولاً، ثم أضف النقلات إليه.</span></div><button class="primary" (click)="createRecord()">＋ إنشاء سجل شهري</button></div><div class="summary-row" *ngIf="active"><div class="summary-main"><div class="summary-caption">إجمالي السجل</div><div class="summary-value">{{money(total)}} <small>جنيه</small></div><div class="summary-note">يشمل النولون وجميع الإضافات</div><span class="sum-glyph">∑</span></div><div class="summary-stat"><span class="stat-icon">↗</span><div><small>عدد النقلات</small><b>{{active.trips.length}}</b><em>نقلة في هذا السجل</em></div></div><div class="summary-stat"><span class="stat-icon pale">◷</span><div><small>الفترة</small><b>{{active.month}} {{active.year}}</b><em>{{active.client}}</em></div></div></div>
+
+      <div class="section-title"><div><h2>النقلات</h2><span>سجّل النقلات وراجع تفاصيلها</span></div><button class="outline" (click)="exportExcel()" [disabled]="!active">⇩ <span>تحميل كشف Excel</span></button></div>
+      <div class="trip-panel">
+        <div class="panel-tools"><label class="search"><span>⌕</span><input [(ngModel)]="query" placeholder="ابحث برقم النقلة أو الوجهة أو السائق" /></label><select [(ngModel)]="filterDriver"><option value="">كل السائقين</option><option *ngFor="let d of drivers">{{d}}</option></select><button class="primary add-trip" (click)="openForm()" [disabled]="!active">＋ نقلة جديدة</button></div>
+        <div class="table-wrap"><table><thead><tr><th class="num">رقم</th><th>التاريخ</th><th>الوجهة</th><th>نوع السيارة</th><th>السائق</th><th>المقاول</th><th>النولون</th><th>الإضافات</th><th>الإجمالي</th><th></th></tr></thead><tbody>
+          <tr *ngFor="let t of visibleTrips"><td class="num"><span class="trip-number">{{t.number}}</span></td><td class="date-cell">{{t.date}}</td><td><strong>{{t.destination}}</strong><small class="plate" *ngIf="t.plate">{{t.plate}}</small></td><td><span class="type-pill">{{t.vehicleType}}</span></td><td>{{t.driver}}</td><td>{{t.contractor}}</td><td>{{money(t.base)}}</td><td class="muted">{{money(tripTotal(t)-t.base)}}</td><td class="total-cell">{{money(tripTotal(t))}}</td><td><div class="row-actions"><button aria-label="تعديل" (click)="openForm(t)">✎</button><button aria-label="حذف" (click)="deleteTrip(t)">×</button></div></td></tr>
+          <tr *ngIf="visibleTrips.length===0"><td colspan="10" class="empty"><span>⌕</span><b>لا توجد نقلات مطابقة</b><small>جرّب تغيير البحث أو أضف نقلة جديدة.</small></td></tr>
+        </tbody><tfoot *ngIf="active?.trips?.length"><tr><td colspan="8">إجمالي السجل <small>({{active?.trips?.length || 0}} نقلات)</small></td><td class="total-cell">{{money(total)}} ج.م</td><td></td></tr></tfoot></table></div>
+        <div class="panel-foot"><span>عرض {{visibleTrips.length}} من {{active?.trips?.length || 0}} نقلات</span><span>الترقيم ثابت ولا يتغير عند حذف نقلة</span></div>
+      </div>
+      <div class="prototype-note"><span>ⓘ</span><div><b>بيانات مشتركة</b><span>تُحفظ النقلات والسجلات في قاعدة البيانات لتظهر للحسابين.</span></div></div>
+    </section>
+
+    <section class="page simple-page" *ngIf="view==='clients'"><div class="page-heading"><div><p class="eyebrow">دليل التعاملات</p><h1>العملاء</h1><p class="intro">العملاء الذين تُنشأ لهم السجلات الشهرية.</p></div><button class="primary" (click)="addClient()">＋ عميل جديد</button></div><div class="directory-list"><div *ngFor="let c of clients"><span class="directory-icon">◫</span><b>{{c}}</b><small>{{clientCount(c)}} سجلات</small></div></div></section>
+    <section class="page simple-page" *ngIf="view==='people'"><div class="page-heading"><div><p class="eyebrow">دليل التشغيل</p><h1>السائقون والسيارات</h1><p class="intro">الأسماء المستخدمة في النقلات المسجلة.</p></div></div><div class="directory-columns"><div class="directory-box"><div class="box-heading"><h2>السائقون</h2><button class="outline" (click)="addDriver()">＋ إضافة سائق</button></div><div class="directory-list compact"><div *ngFor="let d of drivers"><span class="person-icon">{{d.slice(0,1)}}</span><b>{{d}}</b><select aria-label="السيارة الافتراضية" [ngModel]="defaultVehicleId(d)" (ngModelChange)="setDefaultVehicle(d,$event)"><option value="">بدون سيارة افتراضية</option><option *ngFor="let car of vehicles" [value]="car.id">{{car.type}} — {{car.plate || "لوحة غير مسجلة"}}</option></select></div></div></div><div class="directory-box"><div class="box-heading"><h2>المقاولون</h2><button class="outline" (click)="addContractor()">＋ إضافة مقاول</button></div><div class="directory-list compact"><div *ngFor="let c of contractors"><span class="person-icon">م</span><b>{{c}}</b><small>مقاول</small></div></div></div><div class="directory-box"><div class="box-heading"><h2>السيارات</h2><button class="outline" (click)="addVehicle()">＋ إضافة سيارة</button></div><div class="directory-list compact"><div *ngFor="let car of vehicles"><span class="person-icon">▰</span><b>{{car.type}}</b><small>{{car.plate || 'اللوحة غير مسجلة'}}</small></div><div *ngIf="vehicles.length===0" class="directory-empty">لم تُسجل سيارات بعد. أضف رقم اللوحة عند توفره.</div></div></div></div></section>
+  </main>
+
+  <div class="modal-backdrop" *ngIf="showForm" (click)="showForm=false"><section class="trip-modal" (click)="$event.stopPropagation()"><header><div><small>{{editingId ? 'تعديل التفاصيل' : 'إضافة إلى ' + (active?.name || 'اختر سجلاً شهرياً')}}</small><h2>{{editingId ? 'تعديل النقلة' : 'نقلة جديدة'}}</h2></div><button class="close" (click)="showForm=false">×</button></header><form (ngSubmit)="saveTrip()" #tripForm="ngForm"><div class="modal-success" *ngIf="savedMessage">✓ {{savedMessage}}</div><p class="modal-error" *ngIf="actionError">{{actionError}}</p><div class="form-grid"><label><span>التاريخ <b class="required-mark" aria-hidden="true">*</b></span><input type="date" name="date" [(ngModel)]="form.date" required /></label><label class="wide"><span>الوجهة <b class="required-mark" aria-hidden="true">*</b></span><input name="destination" list="destinations" [(ngModel)]="form.destination" placeholder="اكتب الوجهة أو اختر من القائمة" required /><datalist id="destinations"><option *ngFor="let d of destinations" [value]="d"></option></datalist></label><label><span>نوع السيارة <b class="required-mark" aria-hidden="true">*</b></span><select name="vehicleType" [(ngModel)]="form.vehicleType" required><option>جامبو</option><option>دبابة</option></select></label><label><span>السائق <b class="required-mark" aria-hidden="true">*</b></span><input name="driver" list="driver-options" [(ngModel)]="form.driver" (ngModelChange)="driverChanged($event)" placeholder="اختر أو اكتب اسم السائق" required /><datalist id="driver-options"><option *ngFor="let d of drivers" [value]="d"></option></datalist><small class="field-hint">سيُضاف الاسم الجديد إلى القائمة عند حفظ النقلة.</small></label><label><span>رقم السيارة <b class="required-mark" aria-hidden="true">*</b></span><input name="plate" [(ngModel)]="form.plate" placeholder="أدخل رقم اللوحة" required /></label><label><span>المقاول <b class="required-mark" aria-hidden="true">*</b></span><input name="contractor" list="contractors" [(ngModel)]="form.contractor" required /><datalist id="contractors"><option *ngFor="let c of contractors" [value]="c"></option></datalist></label><label class="money-input"><span>النولون <b class="required-mark" aria-hidden="true">*</b></span><input type="text" inputmode="decimal" name="base" [(ngModel)]="form.base" (blur)="normalizeAmount('base')" required /></label><label *ngFor="let field of extraFields" class="money-input">{{field[1]}} <input type="text" inputmode="decimal" [name]="field[0]" [(ngModel)]="form[field[0]]" (blur)="normalizeAmount(field[0])" /></label><label class="wide">الملاحظات <textarea name="notes" [(ngModel)]="form.notes" rows="2" placeholder="ملاحظات اختيارية"></textarea></label></div><div class="form-total"><span>إجمالي النقلة</span><b>{{money(formTotal)}} ج.م</b></div><footer><button type="button" class="outline" (click)="resetForm()">مسح الحقول</button><button type="submit" class="primary" [disabled]="!tripForm.valid || formTotal <= 0">{{editingId ? 'حفظ التعديلات' : 'حفظ وبدء نقلة أخرى'}}</button></footer></form></section></div>
+  <div class="toast" *ngIf="toast">✓ {{toast}}</div>
+</div>
+<ng-template #loginScreen>
+  <main class="login-screen" dir="rtl">
+    <section class="login-card">
+      <div class="login-brand"><span class="brand-mark">ر</span><div><b>الرحمة</b><small>إدارة النقلات</small></div></div>
+      <p class="eyebrow">مساحة العمل</p><h1>تسجيل الدخول</h1><p class="intro">أدخل اسم المستخدم وكلمة المرور للمتابعة.</p>
+      <form (ngSubmit)="login()" #loginForm="ngForm">
+        <label>اسم المستخدم<input name="username" [(ngModel)]="loginUsername" autocomplete="username" required /></label>
+        <label>كلمة المرور<input name="password" type="password" [(ngModel)]="loginPassword" autocomplete="current-password" required /></label>
+        <p class="login-error" *ngIf="loginError">{{loginError}}</p>
+        <button type="submit" class="primary" [disabled]="!loginForm.valid || signingIn">{{signingIn ? 'جارٍ الدخول...' : 'دخول'}}</button>
+      </form>
+      <small class="login-foot">الحسابات ينشئها مسؤول النظام. لا يوجد تسجيل عام.</small>
+    </section>
+  </main>
+</ng-template>

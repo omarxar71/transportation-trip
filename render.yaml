@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: rahma-trips-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build:api
+    startCommand: node server/dist/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        value: https://rahma-trips-web.onrender.com
+
+  - type: web
+    name: rahma-trips-web
+    runtime: static
+    buildCommand: npm ci && npm run build:frontend
+    staticPublishPath: dist/rahma-trips/browser
+    envVars:
+      - key: API_URL
+        value: https://rahma-trips-api.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
