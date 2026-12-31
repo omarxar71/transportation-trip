@@ -3,7 +3,7 @@ import type { QueryResultRow } from 'pg';
 
 type RecordRow = QueryResultRow & { name: string; client_name: string; month: string; year: number };
 type TripRow = QueryResultRow & {
-  number: number; trip_date: Date | string; destination_name: string; vehicle_type: string;
+  number: number; trip_date: string; destination_name: string; vehicle_type: string;
   contractor_name: string; driver_name: string; plate_snapshot: string; base: string | number;
   overnight: string | number; return_cost: string | number; drop_cost: string | number;
   fines: string | number; aging: string | number; holiday: string | number; transfers: string | number;
@@ -86,7 +86,7 @@ export async function buildWorkbook(record: RecordRow, trips: TripRow[]): Promis
 
   trips.forEach((trip, index) => {
     const tripTotal = Number(trip.base) + Number(trip.overnight) + Number(trip.return_cost) + Number(trip.drop_cost) + Number(trip.fines) + Number(trip.aging) + Number(trip.holiday) + Number(trip.transfers);
-    const date = trip.trip_date instanceof Date ? trip.trip_date : new Date(`${String(trip.trip_date).slice(0, 10)}T12:00:00`);
+    const date = new Date(`${trip.trip_date}T00:00:00Z`);
     const row = sheet.addRow([
       trip.number, date, trip.destination_name, trip.vehicle_type, trip.contractor_name, trip.driver_name,
       trip.plate_snapshot, Number(trip.base), Number(trip.overnight), Number(trip.return_cost), Number(trip.drop_cost),

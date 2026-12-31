@@ -55,7 +55,18 @@ npm run build
 
 يبني هذا الأمر واجهة Angular وTypeScript الخاص بالخادم. يجب ضبط `.env` قبل تشغيل API فعلياً.
 
-## النشر المجاني
+## النشر على Vercel
+
+الواجهة والـ API يعملان معاً في مشروع Vercel واحد: ملف [`vercel.json`](vercel.json) يبني Angular ويحوّل كل طلبات `/api/*` إلى تطبيق Express في [`api/index.ts`](api/index.ts). قاعدة البيانات تبقى على Supabase.
+
+1. شغّل محتوى [`server/schema.sql`](server/schema.sql) في Supabase SQL Editor. إعادة تشغيله آمنة، ومطلوبة لإضافة جدول `login_attempts`.
+2. أضف في Vercel ← Settings ← Environment Variables:
+   - `DATABASE_URL`: رابط **Transaction pooler** من Supabase (المنفذ 6543).
+   - `JWT_SECRET`: قيمة عشوائية من 32 حرفاً على الأقل.
+3. لا تضف `API_URL`؛ الواجهة تستخدم `/api` على نفس النطاق.
+4. أعد النشر ثم افتح `/api/health`، ويجب أن يظهر `{"ok":true}`.
+
+## النشر على Render (بديل)
 
 ملف [`render.yaml`](render.yaml) يجهز واجهة Angular كـ Render Static Site وخادم Express كـ Render Free Web Service. أنشئ مستودع GitHub خاصاً وارفع الكود بعد التأكد من أن `.env` غير متتبع، ثم في Render اختر **New → Blueprint** واربط المستودع. أدخل `DATABASE_URL` عند الطلب؛ يولد Render `JWT_SECRET` للخادم. أسماء الخدمات تضبط روابط الواجهة وCORS مسبقاً.
 

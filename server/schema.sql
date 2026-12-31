@@ -69,6 +69,12 @@ create table if not exists idempotency_requests (
   primary key(user_id, request_key)
 );
 
+-- Failed and successful login attempts per client address, shared by all API instances.
+create table if not exists login_attempts (
+  key text primary key, hits integer not null, reset_at timestamptz not null
+);
+alter table login_attempts enable row level security;
+
 create or replace function set_updated_at() returns trigger language plpgsql as $$
 begin new.updated_at = now(); return new; end; $$;
 drop trigger if exists monthly_records_set_updated_at on monthly_records;
