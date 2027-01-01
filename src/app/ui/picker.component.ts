@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { fold } from '../core/utils/format';
 
 /** Pick a saved name with one tap, or type to search the rest or add a new one. */
@@ -10,7 +10,7 @@ import { fold } from '../core/utils/format';
         @for (option of chips; track option) {
           <button type="button" class="chip" [class.on]="option === value" [attr.aria-pressed]="option === value" (click)="choose(option)">{{ option }}</button>
         }
-        @if (!showInput) { <button type="button" class="chip add" [id]="inputId" (click)="openInput()">{{ otherLabel }}</button> }
+        @if (!showInput) { <button type="button" class="chip add" [id]="inputId" [attr.aria-label]="otherLabel" (click)="openInput()">{{ otherLabel }}</button> }
       </div>
     }
     @if (showInput) {
@@ -30,7 +30,7 @@ import { fold } from '../core/utils/format';
       }
     </div>
     }
-    @if (value.trim() && !known && !open) { <p class="hint">جديد، سيُضاف إلى القائمة عند الحفظ.</p> }
+    @if (value.trim() && !known) { <p class="hint">جديد، سيُضاف إلى القائمة عند الحفظ.</p> }
   `
 })
 export class PickerComponent {
@@ -55,10 +55,16 @@ export class PickerComponent {
     const query = fold(this.value);
     return this.options.filter(option => fold(option).includes(query) && option !== this.value).slice(0, 30);
   }
-  openInput(): void { this.typing = true; if (this.value) this.set(''); setTimeout(() => this.field?.nativeElement.focus()); }
+  constructor(private changes: ChangeDetectorRef) {}
+  /** Drawn and focused within the tap itself, because a phone only opens its keyboard then. */
+  openInput(): void { this.typing = true; if (this.value) this.set(''); this.changes.detectChanges(); this.field?.nativeElement.focus(); }
   typed(text: string): void { this.open = true; this.searching = true; this.active = -1; this.set(text); }
   choose(option: string): void { this.open = false; this.typing = false; this.active = -1; this.set(option); }
-  blurred(): void { this.open = false; if (this.value.trim()) this.typing = false; this.active = -1; if (this.value !== this.value.trim()) this.set(this.value.trim()); }
+/** Leaving the box can be the start of a tap on something below it, so nothing may move until that tap has landed. */
+  blurred(): void {
+    this.active = -1; if (this.value !== this.value.trim()) this.set(this.value.trim());
+    setTimeout(() => { if (document.activeElement === this.field?.nativeElement) return; this.open = false; if (this.value.trim()) this.typing = false; }, 200);
+  }
   key(event: KeyboardEvent): void {
     const count = this.matches.length;
     if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && count) {

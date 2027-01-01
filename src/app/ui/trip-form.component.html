@@ -1,55 +1,39 @@
 <dialog appModal class="dialog drawer" aria-labelledby="trip-title" (dismissed)="dismiss()">
-  <form novalidate (submit)="$event.preventDefault(); save(false)">
+  <form novalidate (submit)="$event.preventDefault(); save()">
     <header class="dialog-head">
-      <div><h2 id="trip-title">{{ trip ? 'تعديل النقلة رقم ' + digits(trip.number) : 'نقلة جديدة' }}</h2><p>{{ record.client }}، {{ record.month }} {{ digits(record.year) }}</p></div>
+      <div><h2 id="trip-title">{{ trip ? 'تعديل النقلة' : 'نقلة جديدة' }}</h2><p>{{ record.client }}، {{ record.month }} {{ digits(record.year) }}</p></div>
       <button type="button" class="icon-button" aria-label="إغلاق" (click)="dismiss()">×</button>
     </header>
 
     <div class="dialog-body">
-      @if (confirmation) { <p class="alert good" role="status">{{ confirmation }}</p> }
-
-      <div class="field">
-        <label for="trip-date">التاريخ</label>
-        <div class="date-row">
-          <div class="stepper wide">
-            <button type="button" aria-label="اليوم السابق" (click)="moveDay(-1)">‹</button>
-            <span class="date-face"><b>{{ date ? weekdayLabel(date) : 'اختر اليوم' }}</b> {{ dayLabel(date) }}
-              <input #day id="trip-date" type="date" name="date" [(ngModel)]="date" (click)="day.showPicker()" [attr.aria-invalid]="!!problems.date" /></span>
-            <button type="button" aria-label="اليوم التالي" (click)="moveDay(1)">›</button>
-          </div>
-          @if (currentMonth) {
-          <button type="button" class="chip" [class.on]="date === today" (click)="date = today">اليوم</button>
-          <button type="button" class="chip" [class.on]="date === yesterday" (click)="date = yesterday">أمس</button>
-          }
-        </div>
-        @if (problems.date) { <p class="field-error">{{ problems.date }}</p> }
-        @if (outsideMonth) { <p class="hint warn">هذا التاريخ خارج شهر السجل ({{ record.month }} {{ digits(record.year) }}).</p> }
-      </div>
-
       <div class="field">
         <label for="trip-driver">السائق</label>
-        <app-picker inputId="trip-driver" label="السائق" otherLabel="سائق آخر" placeholder="اسم السائق" [options]="drivers" [value]="driver" [invalid]="!!problems.driver" (valueChange)="setDriver($event)" />
+        <app-picker inputId="trip-driver" label="السائق" otherLabel="سائق آخر" placeholder="اسم السائق" [quick]="5" [options]="drivers" [value]="driver" [invalid]="!!problems.driver" (valueChange)="setDriver($event)" />
         @if (problems.driver) { <p class="field-error">{{ problems.driver }}</p> }
       </div>
 
-      <div class="field">
-        <label for="trip-plate">السيارة</label>
-        <div class="segmented" role="group" aria-label="نوع السيارة">
-          @for (type of types; track type) { <button type="button" [class.on]="vehicleType === type" [attr.aria-pressed]="vehicleType === type" (click)="vehicleType = type">{{ type }}</button> }
+      @if (carOpen) {
+        <div class="field">
+          <label for="trip-plate">السيارة</label>
+          <div class="segmented" role="group" aria-label="نوع السيارة">
+            @for (type of types; track type) { <button type="button" [class.on]="vehicleType === type" [attr.aria-pressed]="vehicleType === type" (click)="setType(type)">{{ type }}</button> }
+          </div>
+          <app-picker class="plates" inputId="trip-plate" label="رقم السيارة" otherLabel="لوحة أخرى" placeholder="رقم اللوحة" [quick]="4" [options]="plates" [value]="plate" [invalid]="!!problems.plate" (valueChange)="setPlate($event)" />
+          @if (problems.plate) { <p class="field-error">{{ problems.plate }}</p> }
         </div>
-        <app-picker class="plates" inputId="trip-plate" label="رقم السيارة" otherLabel="لوحة أخرى" placeholder="رقم اللوحة" [quick]="4" [options]="plates" [value]="plate" [invalid]="!!problems.plate" (valueChange)="setPlate($event)" />
-        @if (problems.plate) { <p class="field-error">{{ problems.plate }}</p> }
-      </div>
 
-      <div class="field">
-        <label for="trip-contractor">المقاول</label>
-        <app-picker inputId="trip-contractor" label="المقاول" otherLabel="مقاول آخر" placeholder="اسم المقاول" [options]="contractors" [value]="contractor" [invalid]="!!problems.contractor" (valueChange)="contractor = $event; clear('contractor')" />
-        @if (problems.contractor) { <p class="field-error">{{ problems.contractor }}</p> }
-      </div>
+        <div class="field">
+          <label for="trip-contractor">المقاول</label>
+          <app-picker inputId="trip-contractor" label="المقاول" otherLabel="مقاول آخر" placeholder="اسم المقاول" [quick]="4" [options]="contractors" [value]="contractor" [invalid]="!!problems.contractor" (valueChange)="contractor = $event; clear('contractor')" />
+          @if (problems.contractor) { <p class="field-error">{{ problems.contractor }}</p> }
+        </div>
+      } @else if (driver.trim()) {
+        <p class="car-line"><span>{{ vehicleType }} {{ plate }}، المقاول {{ contractor }}</span><button type="button" class="link" (click)="carOpen = true">تغيير</button></p>
+      }
 
       <div class="field">
         <label for="trip-destination">الوجهة</label>
-        <app-picker inputId="trip-destination" label="الوجهة" otherLabel="وجهة أخرى" placeholder="مكان التسليم" [options]="destinations" [value]="destination" [invalid]="!!problems.destination" (valueChange)="destination = $event; clear('destination')" />
+        <app-picker inputId="trip-destination" label="الوجهة" otherLabel="وجهة أخرى" placeholder="مكان التسليم" [quick]="5" [options]="destinations" [value]="destination" [invalid]="!!problems.destination" (valueChange)="setDestination($event)" />
         @if (problems.destination) { <p class="field-error">{{ problems.destination }}</p> }
       </div>
 
@@ -57,26 +41,41 @@
         <label for="trip-base">النولون</label>
         <div class="amount big"><input id="trip-base" name="base" type="text" inputmode="decimal" autocomplete="off" placeholder="0" [(ngModel)]="base" (input)="clear('base')" (blur)="tidyBase()" [attr.aria-invalid]="!!problems.base" /><span>جنيه</span></div>
         @if (problems.base) { <p class="field-error">{{ problems.base }}</p> }
-        @if (lastPrice; as price) { <button type="button" class="suggestion" (click)="usePrice(price)">آخر {{ vehicleType }} إلى {{ destination }} كان <b>{{ money(price) }}</b> جنيه. استخدمه</button> }
+        @if (priceIsSuggested) { <p class="hint">هذا آخر سعر لهذه الوجهة. غيّره إذا اختلف.</p> }
       </div>
 
       <div class="field">
-        <span class="field-label">الإضافات</span>
-        @for (extra of usedExtras; track extra[0]) {
-          <div class="extra-row">
-            <label [attr.for]="'trip-' + extra[0]">{{ extra[1] }}</label>
-            <div class="amount"><input [id]="'trip-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /><span>جنيه</span></div>
-            <button type="button" class="icon-button" [attr.aria-label]="'إزالة ' + extra[1]" (click)="removeExtra(extra[0])">×</button>
+        <label for="trip-date">اليوم</label>
+        <div class="date-row">
+          <div class="stepper wide">
+            <button type="button" aria-label="اليوم السابق" (click)="moveDay(-1)">‹</button>
+            <span class="date-face"><b>{{ date ? weekdayLabel(date) : 'اختر اليوم' }}</b> {{ dayLabel(date) }}
+              <input #day id="trip-date" type="date" name="date" [(ngModel)]="date" (click)="day.showPicker()" [attr.aria-invalid]="!!problems.date" /></span>
+            <button type="button" aria-label="اليوم التالي" (click)="moveDay(1)">›</button>
           </div>
-          @if (problems[extra[0]]) { <p class="field-error">{{ problems[extra[0]] }}</p> }
-        }
-        <div class="chips">
-          @for (extra of unusedExtras; track extra[0]) { <button type="button" class="chip add" (click)="addExtra(extra[0])">{{ extra[1] }}</button> }
-          @if (!showNotes) { <button type="button" class="chip add" (click)="openNotes()">ملاحظة</button> }
         </div>
+        @if (problems.date) { <p class="field-error">{{ problems.date }}</p> }
+        @if (outsideMonth) { <p class="hint warn">انتبه: هذا اليوم ليس في {{ record.month }} {{ digits(record.year) }}.</p> }
       </div>
 
-      @if (showNotes) { <div class="field"><label for="trip-notes">ملاحظات</label><textarea id="trip-notes" name="notes" rows="3" maxlength="5000" [(ngModel)]="notes"></textarea></div> }
+      @if (moreOpen) {
+        <div class="field">
+          <span class="field-label">الإضافات</span>
+          @for (extra of usedExtras; track extra[0]) {
+            <div class="extra-row">
+              <label [attr.for]="'trip-' + extra[0]">{{ extra[1] }}</label>
+              <div class="amount"><input [id]="'trip-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /><span>جنيه</span></div>
+              <button type="button" class="icon-button" [attr.aria-label]="'إزالة ' + extra[1]" (click)="removeExtra(extra[0])">×</button>
+            </div>
+            @if (problems[extra[0]]) { <p class="field-error">{{ problems[extra[0]] }}</p> }
+          }
+          <div class="chips">
+            @for (extra of unusedExtras; track extra[0]) { <button type="button" class="chip add" (click)="addExtra(extra[0])">{{ extra[1] }}</button> }
+          </div>
+        </div>
+        <div class="field"><label for="trip-notes">ملاحظات</label><textarea id="trip-notes" name="notes" rows="2" maxlength="5000" [(ngModel)]="notes"></textarea></div>
+      } @else { <button type="button" class="button outline more" (click)="moreOpen = true">إضافة مبيت أو مصاريف أو ملاحظة</button> }
+
       @if (trip) { <button type="button" class="button danger-text" (click)="remove.emit(trip)">حذف هذه النقلة</button> }
     </div>
 
@@ -88,8 +87,7 @@
         <button type="button" class="button primary" (click)="asking = false">متابعة الكتابة</button>
       } @else {
         <div class="form-total"><span>الإجمالي</span><b>{{ money(total) }}</b></div>
-        @if (!trip) { <button type="button" class="button quiet" [disabled]="saving" (click)="save(true)">حفظ وإضافة أخرى</button> }
-        <button type="submit" class="button primary" [disabled]="saving">{{ saving ? 'جارٍ الحفظ...' : trip ? 'حفظ التعديلات' : 'حفظ النقلة' }}</button>
+        <button type="submit" class="button primary" [disabled]="saving">{{ saving ? 'جارٍ الحفظ...' : 'حفظ' }}</button>
       }
     </footer>
   </form>

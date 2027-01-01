@@ -104,7 +104,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .dialog-foot .alert { flex-basis: 100%; }
 .foot-note { flex: 1; min-width: 180px; font-size: 15px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field > label, .field-label { color: var(--ink-2); font-size: 14px; }
+.field > label, .field-label { color: var(--ink-2); font-size: 15px; }
 .field .segmented { align-self: start; }
 app-picker { display: flex; flex-direction: column; gap: 8px; }
 .picker-field { position: relative; }
@@ -129,53 +129,18 @@ app-picker { display: flex; flex-direction: column; gap: 8px; }
 .form-total span { display: block; color: var(--muted); font-size: 13px; }
 .form-total b { font-size: 26px; }
 
-/* The line being written at the foot of the month */
-.line-form { border-top: 1px solid var(--accent-line); background: var(--paper); }
-.editing .line-form { border-block: 1px solid var(--accent-line); }
-.line { display: grid; grid-template-columns: 7fr 12fr 24fr 21fr 12fr 12fr 12fr; align-items: center; padding: 14px 0 8px; }
-.line > * { min-width: 0; margin-inline: 4px; }
-.line-no { padding-inline-start: 16px; color: var(--muted); font-size: 15px; }
-.line input { width: auto; min-height: 48px; padding: 6px 12px; font-size: 15px; }
-.line-extra { min-height: 48px; padding: 4px; border: 1px dashed var(--accent-line); border-radius: 2px; background: none; color: var(--ink-2); font-size: 14px; }
-.line-extra:hover, .line-extra[aria-expanded=true] { border-color: var(--accent); color: var(--ink); }
-.line-total { padding-inline-start: 6px; font-size: 17px; }
-.line-under { display: flex; align-items: flex-start; gap: 8px; min-height: 58px; padding: 2px 20px 14px; }
-.line-under .button { min-height: 44px; padding: 0 20px; font-size: 15px; }
-.offers { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-.line-form > p { padding: 0 20px 12px; }
-.line-form > p.alert { margin: 0 20px 14px; padding: 11px 16px; }
-.line-auto { color: var(--ink-2); font-size: 14px; }
-.line-more { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; padding: 18px 20px 20px; border-top: 1px solid var(--line); }
-.line-more .wide { grid-column: 1 / -1; }
-.amounts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
-.amounts label { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; color: var(--ink-2); font-size: 13px; }
-.amounts input { min-height: 46px; padding: 6px 10px; }
-
-/* Writing a trip on a phone, one question at a time */
-.step-tabs { flex: none; display: flex; gap: 2px; overflow-x: auto; margin: 14px 16px 0; padding: 4px; border: 1px solid var(--line); border-radius: 999px; scrollbar-width: none; }
-.step-tabs button { flex: 1 0 auto; min-height: 38px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; }
-.step-tabs .done { color: var(--ink); }
-.step-tabs .on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.question { font-size: 30px; }
-.steps .dialog-body { gap: 16px; }
-.calendar { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; border: 1px solid var(--line); border-width: 1px 0 0 1px; }
-.calendar small { padding: 6px 0; border: 1px solid var(--line); border-width: 0 1px 1px 0; color: var(--muted); font-size: 11px; }
-.calendar button, .calendar > span { position: relative; min-height: 50px; padding: 0; border: 1px solid var(--line); border-width: 0 1px 1px 0; background: none; font-weight: 600; }
-.calendar .today { box-shadow: inset 0 0 0 1px var(--accent-line); }
-.calendar .on { background: var(--accent); color: var(--accent-ink); }
-.calendar i { position: absolute; bottom: 6px; inset-inline: 0; margin: auto; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .6; }
-.step-type { display: flex; gap: 8px; }
-.choices { display: grid; border: 1px solid var(--line); border-radius: 2px; }
-.choices:empty { display: none; }
-.choices button { min-height: 56px; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: start; }
-.choices button:last-child { border: 0; }
-.choices .on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.review { border: 1px solid var(--line); border-radius: 2px; }
-.review div { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-bottom: 1px solid var(--line); }
-.review div:last-child { border: 0; }
-.review dt { width: 72px; color: var(--muted); font-size: 14px; }
-.review dd { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
-.review .link { font-size: 13px; color: var(--ink-2); }
+.drawer .chip { min-height: 48px; padding-inline: 18px; font-size: 16px; }
+.drawer .dialog-foot .primary { min-width: 160px; min-height: 56px; font-size: 18px; }
+.car-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -12px; color: var(--ink-2); font-size: 15px; }
+.button.more { align-self: start; min-height: 46px; padding: 0 20px; font-size: 15px; }
+.year-row { display: flex; align-items: center; justify-content: space-between; }
+.year-row b { font-size: 24px; }
+.months { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-width: 1px 0 0 1px; }
+.months button { min-height: 74px; padding: 8px; border: 1px solid var(--line); border-width: 0 1px 1px 0; background: none; font-weight: 600; transition: background .18s; }
+.months button:hover { background: var(--paper-2); }
+.months small { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
+.months .on { background: var(--accent) !important; color: var(--accent-ink); }
+.months .on small { color: inherit; }
 
 @media (max-width: 759px) {
   :root { --wk: .7; }
