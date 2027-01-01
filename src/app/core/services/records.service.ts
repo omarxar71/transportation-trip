@@ -48,15 +48,15 @@ export class RecordsService {
   async addRecord(record: Omit<MonthlyRecord, 'id' | 'trips'>): Promise<MonthlyRecord> {
     const created = await firstValueFrom(this.http.post<MonthlyRecord>(`${environment.apiUrl}/records`, record));
     const full = { ...created, trips: [] };
-    this.records.unshift(full); await this.refreshCatalogs(); return full;
+    this.records.unshift(full); await this.refreshCatalogsQuietly(); return full;
   }
-  async saveTrip(record: MonthlyRecord, trip: Trip, editing: boolean): Promise<Trip> {
+  async saveTrip(record: MonthlyRecord, trip: Trip, editing: boolean, requestKey: string): Promise<Trip> {
     let saved: Trip;
     if (editing) saved = await firstValueFrom(this.http.put<Trip>(`${environment.apiUrl}/records/${record.id}/trips/${trip.id}`, trip));
-    else saved = await firstValueFrom(this.http.post<Trip>(`${environment.apiUrl}/records/${record.id}/trips`, trip, { headers: { 'Idempotency-Key': crypto.randomUUID() } }));
+    else saved = await firstValueFrom(this.http.post<Trip>(`${environment.apiUrl}/records/${record.id}/trips`, trip, { headers: { 'Idempotency-Key': requestKey } }));
     const index = record.trips.findIndex(item => item.id === saved.id);
     if (index < 0) record.trips.push(saved); else record.trips[index] = saved;
-    await this.refreshCatalogs();
+    await this.refreshCatalogsQuietly();
     return saved;
   }
   async deleteTrip(record: MonthlyRecord, id: string): Promise<void> {
@@ -73,10 +73,12 @@ export class RecordsService {
     await firstValueFrom(this.http.put(`${environment.apiUrl}/drivers/${driverId}/default-vehicle`, { vehicleId })); await this.refreshCatalogs();
   }
   async refreshCatalogs(): Promise<void> { this.catalogs = await firstValueFrom(this.http.get<Catalogs>(`${environment.apiUrl}/catalogs`)); }
+  /** The save already succeeded, so a failed list refresh must not be reported as a failed save. */
+  private async refreshCatalogsQuietly(): Promise<void> { try { await this.refreshCatalogs(); } catch { /* the lists refresh on the next load */ } }
   async exportRecord(id: string): Promise<Blob> { return await firstValueFrom(this.http.get(`${environment.apiUrl}/records/${id}/export.xlsx`, { responseType: 'blob' })); }
   errorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) return 'تعذر الوصول إلى الخادم. تأكد من تشغيل API وإعداد قاعدة البيانات.';
+      if (error.status === 0) return 'تعذر الاتصال بالخادم. تأكد من الإنترنت ثم حاول مرة أخرى.';
       const message = error.error?.error;
       return typeof message === 'string' ? message : 'تعذر إكمال العملية.';
     }
