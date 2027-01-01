@@ -29,7 +29,7 @@ export class AppComponent {
   /** What to do once the person agrees to drop a line they have not recorded. */
   leaving: (() => void) | null = null;
   @ViewChildren(LedgerRowComponent) private rows?: QueryList<LedgerRowComponent>;
-  loginUsername = ''; loginPassword = ''; loginError = ''; signingIn = false;
+  loginUsername = ''; loginPassword = ''; loginError = ''; signingIn = false; missing: 'username' | 'password' | '' = '';
   actionError = ''; toast = ''; highlightId = ''; exporting = false; loadFailed = false;
   openingAnother = false;
   deleting: Trip | null = null; deletePending = false; deleteError = '';
@@ -82,6 +82,8 @@ export class AppComponent {
   private pin(): void { this.activeId = this.active?.id ?? ''; }
   async login(): Promise<void> {
     if (this.signingIn) return;
+    this.missing = !this.loginUsername.trim() ? 'username' : !this.loginPassword ? 'password' : '';
+    if (this.missing) { document.getElementById(this.missing)?.focus(); return; }
     this.signingIn = true; this.loginError = '';
     try { await this.store.login(this.loginUsername, this.loginPassword); this.pin(); this.loginPassword = ''; this.actionError = ''; this.loadFailed = false; }
     catch (error) { if (this.store.authenticated) { this.loadFailed = true; this.actionError = this.store.errorMessage(error); } else this.loginError = this.store.errorMessage(error); }

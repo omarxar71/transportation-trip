@@ -8,6 +8,8 @@
   --frost: rgb(13 13 13 / .6); --wk: 1; --gutter: clamp(16px, 4vw, 48px);
   --shadow: 0 30px 80px -40px rgb(0 0 0 / .6); --press: inset 0 1px 0 rgb(255 255 255 / .35), 0 1px 0 rgb(0 0 0 / .5);
   --ease: cubic-bezier(.22, 1, .36, 1);
+  --visit: #0d0d0d; --sweep: #9dbcf0; --outline: transparent; --head: 700;
+  --bar: linear-gradient(rgb(255 255 255 / .05), transparent), rgb(13 13 13 / .3); --bar-line: rgb(255 255 255 / .1); --bar-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 24px -16px rgb(0 0 0 / .6);
   color-scheme: dark;
 }
 :root[data-theme=light] {
@@ -18,6 +20,8 @@
   --good-soft: #eaf5ec; --good-rim: #b9dcc0; --warn: #9a5d12; --bad: #b8402f; --bad-soft: #fdeeec; --bad-rim: #efc2bb;
   --frost: rgb(243 241 236 / .7); --wk: .8;
   --shadow: 0 1px 2px rgb(22 21 27 / .07), 0 14px 34px -18px rgb(22 21 27 / .26); --press: 0 1px 2px rgb(22 21 27 / .2), 0 8px 18px -10px rgb(22 21 27 / .5);
+  --visit: #fff; --sweep: #19345e; --outline: #fff; --head: 600;
+  --bar: linear-gradient(rgb(255 255 255 / .25), transparent), rgb(255 255 255 / .45); --bar-line: rgb(22 21 27 / .08); --bar-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 8px 24px -16px rgb(22 21 27 / .25);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -26,7 +30,7 @@ body, button, input, select, textarea { font-family: 'Noto Kufi Arabic Variable'
 body { line-height: 1.7; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
-h1, h2, h3 { font-weight: 700; line-height: 1.4; text-wrap: balance; }
+h1, h2, h3 { font-weight: var(--head); line-height: 1.3; text-wrap: balance; }
 button { cursor: pointer; color: inherit; line-height: 1.5; }
 button:disabled { cursor: default; opacity: .5; }
 :focus-visible { outline: 3px solid var(--accent-line); outline-offset: 3px; }
@@ -38,7 +42,7 @@ button:disabled { cursor: default; opacity: .5; }
 .button.small { min-height: 40px; padding: 0 18px; font-size: 14px; font-weight: 600; }
 .button.primary { background: var(--accent); color: var(--accent-ink); box-shadow: var(--press); }
 .button.primary:hover:not(:disabled) { background: var(--accent-hover); }
-.button.outline { border-color: var(--rim); font-weight: 600; }
+.button.outline { border-color: var(--line); background: var(--outline); font-weight: 600; }
 .button.outline:hover:not(:disabled) { border-color: var(--accent); }
 .button.quiet { color: var(--ink-2); font-weight: 600; }
 .button.quiet:hover { background: var(--paper-2); color: var(--ink); }
@@ -61,7 +65,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .chip.on, .offer.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .chip.add { border-style: dashed; }
 .chip.add::before { content: '+'; margin-inline-end: 6px; }
-.segmented { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--rim); border-radius: 999px; background: var(--paper); }
+.segmented { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
 .segmented button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font-size: 15px; font-weight: 600; white-space: nowrap; transition: background .2s, color .2s; }
 .segmented button:hover { background: var(--paper-2); }
 .segmented button.on { background: var(--accent); color: var(--accent-ink); }
@@ -99,7 +103,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .dialog.small .dialog-foot { border: 0; padding-top: 4px; }
 .dialog-foot .alert { flex-basis: 100%; }
 .foot-note { flex: 1; min-width: 180px; font-size: 15px; }
-.field { display: flex; flex-direction: column; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
 .field > label, .field-label { color: var(--ink-2); font-size: 14px; }
 .field .segmented { align-self: start; }
 app-picker { display: flex; flex-direction: column; gap: 8px; }
