@@ -1,0 +1,53 @@
+<form class="line-form" novalidate (submit)="$event.preventDefault(); submit()">
+  <div class="line">
+    <span class="line-no">{{ digits(number) }}</span>
+    <input [id]="prefix + '-date'" name="date" type="text" inputmode="numeric" autocomplete="off" aria-label="اليوم" placeholder="اليوم" [ngModel]="dayText" (ngModelChange)="typeDay($event)" (focus)="enter('date')" (keydown)="key($event)" [class.here]="cell === 'date'" [attr.aria-invalid]="!!problems.date" />
+    <input [id]="prefix + '-driver'" name="driver" type="text" autocomplete="off" aria-label="السائق" placeholder="اسم السائق" [ngModel]="driver" (ngModelChange)="typeDriver($event)" (focus)="enter('driver')" (keydown)="key($event)" [class.here]="cell === 'driver'" [attr.aria-invalid]="!!problems.driver" />
+    <input [id]="prefix + '-destination'" name="destination" type="text" autocomplete="off" aria-label="الوجهة" placeholder="الوجهة" [ngModel]="destination" (ngModelChange)="typeDestination($event)" (focus)="enter('destination')" (keydown)="key($event)" [class.here]="cell === 'destination'" [attr.aria-invalid]="!!problems.destination" />
+    <input [id]="prefix + '-base'" name="base" type="text" inputmode="decimal" autocomplete="off" aria-label="النولون" placeholder="النولون" [(ngModel)]="base" (input)="clear('base')" (focus)="enter('base')" (blur)="tidyBase()" (keydown)="key($event)" [class.here]="cell === 'base'" [attr.aria-invalid]="!!problems.base" />
+    <button type="button" class="line-extra" [attr.aria-expanded]="more" (click)="more = !more">{{ extraTotal ? money(extraTotal) : 'إضافات' }}</button>
+    <b class="line-total">{{ total ? money(total) : '' }}</b>
+  </div>
+
+  <div class="line-under">
+    @if (offers.length) {
+      <span class="hint">{{ offerLabel }}:</span>
+      @for (offer of offers; track offer; let i = $index) { <button type="button" class="offer" tabindex="-1" [class.on]="i === pointed" (mousedown)="$event.preventDefault()" (click)="take(offer)">{{ offer }}</button> }
+    }
+    <span class="push"></span>
+    @if (asking) {
+      <span role="alert">لم يُحفظ التعديل.</span>
+      <button type="button" class="button quiet" (click)="closed.emit()">إغلاق بدون حفظ</button>
+      <button type="button" class="button primary" (click)="asking = false">متابعة التعديل</button>
+    } @else {
+      @if (trip) { <button type="button" class="button danger-text" (click)="remove.emit(trip)">حذف</button><button type="button" class="button quiet" (click)="dismiss()">إلغاء</button> }
+      <button type="submit" class="button record" [id]="prefix + '-save'" [disabled]="saving">{{ saving ? 'جارٍ الحفظ...' : trip ? 'حفظ التعديل' : 'سجّل النقلة' }}</button>
+    }
+  </div>
+
+  @for (key of ['date', 'driver', 'destination', 'base']; track key) { @if ($any(problems)[key]; as text) { <p class="field-error">{{ text }}</p> } }
+  @if (outsideMonth) { <p class="hint warn">هذا التاريخ خارج شهر السجل: {{ weekdayLabel(date) }} {{ dayLabel(date) }}.</p> }
+  @if (error) { <p class="alert" role="alert">{{ error }}</p> }
+
+  @if (!more && driver.trim() && complete) {
+    <p class="line-auto">{{ vehicleType }} {{ plate }}، المقاول {{ contractor }} <button type="button" class="link" (click)="more = true">تغيير</button></p>
+  }
+  @if (more) {
+    <div class="line-more">
+      <div class="field"><label [attr.for]="prefix + '-plate'">السيارة</label>
+        <div class="segmented" role="group" aria-label="نوع السيارة">@for (type of types; track type) { <button type="button" [class.on]="vehicleType === type" [attr.aria-pressed]="vehicleType === type" (click)="vehicleType = type">{{ type }}</button> }</div>
+        <app-picker [inputId]="prefix + '-plate'" label="رقم السيارة" otherLabel="لوحة أخرى" placeholder="رقم اللوحة" [quick]="4" [options]="plates" [value]="plate" [invalid]="!!problems.plate" (valueChange)="setPlate($event)" />
+        @if (problems.plate) { <p class="field-error">{{ problems.plate }}</p> }</div>
+      <div class="field"><label [attr.for]="prefix + '-contractor'">المقاول</label>
+        <app-picker [inputId]="prefix + '-contractor'" label="المقاول" otherLabel="مقاول آخر" placeholder="اسم المقاول" [quick]="4" [options]="contractors" [value]="contractor" [invalid]="!!problems.contractor" (valueChange)="contractor = $event; clear('contractor')" />
+        @if (problems.contractor) { <p class="field-error">{{ problems.contractor }}</p> }
+        <label [attr.for]="prefix + '-notes'">ملاحظات</label><input [id]="prefix + '-notes'" name="notes" type="text" maxlength="5000" autocomplete="off" [(ngModel)]="notes" /></div>
+      <div class="field wide"><span class="field-label">الإضافات</span>
+        <div class="amounts">
+          @for (extra of extras; track extra[0]) {
+            <label>{{ extra[1] }}<input [id]="prefix + '-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="٠" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /></label>
+          }
+        </div></div>
+    </div>
+  }
+</form>

@@ -1,0 +1,43 @@
+<div class="year-head">
+  <h2>سنة {{ digits(year) }}</h2>
+  <div class="stepper"><button type="button" aria-label="السنة السابقة" (click)="turn(-1)">‹</button><button type="button" aria-label="السنة التالية" (click)="turn(1)">›</button></div>
+  <span class="year-sum"><b>{{ money(sum(inYear)) }}</b> جنيه</span>
+</div>
+
+@if (clients.length) {
+  <div class="year-scroll">
+    <table class="year">
+      <thead><tr><td></td>@for (client of clients; track client) { <th scope="col"><span>{{ client }}</span></th> }</tr></thead>
+      <tbody>
+        @for (month of months; track month) {
+          <tr><th scope="row">{{ month }}</th>
+            @for (client of clients; track client) {
+              <td><button type="button" [class.on]="isActive(at(client, month))" [class.picked]="isPicked(client, month)" [class.free]="!at(client, month).length"
+                [attr.aria-label]="client + '، ' + month + (at(client, month).length ? '، ' + money(sum(at(client, month))) + ' جنيه' : '، فتح شهر جديد')" (click)="press(client, month)">{{ at(client, month).length ? (sum(at(client, month)) ? money(sum(at(client, month))) : 'فارغ') : '+' }}</button></td>
+            }
+          </tr>
+        }
+      </tbody>
+      <tfoot><tr><th scope="row">المجموع</th>@for (client of clients; track client) { <td>{{ money(sum(ofClient(client))) }}</td> }</tr></tfoot>
+    </table>
+  </div>
+} @else { <p class="year-empty">اكتب اسم أول عميل، ثم اضغط على الشهر لفتح سجله.</p> }
+
+@if (picked; as spot) {
+  <div class="open-month" role="group" aria-label="فتح شهر جديد">
+    <p><b>{{ spot.month }} {{ digits(year) }}</b>{{ spot.client }}</p>
+    <button type="button" class="button quiet" (click)="picked = null">إلغاء</button>
+    <button type="button" class="button primary" [disabled]="saving" (click)="open()">{{ saving ? 'جارٍ الفتح...' : 'افتح الشهر' }}</button>
+  </div>
+} @else if (clients.length) { <p class="hint">اضغط على + لفتح شهر جديد للعميل.</p> }
+@if (error) { <p class="alert" role="alert">{{ error }}</p> }
+
+@if (unplaced.length) { <div class="chips"><span class="hint">سجلات أخرى:</span>@for (record of unplaced; track record.id) { <button type="button" class="chip" [class.on]="record.id === activeId" (click)="opened.emit(record)">{{ record.name }}</button> }</div> }
+
+@if (adding || !clients.length) {
+  <form class="add-form" (submit)="$event.preventDefault(); addClient()">
+    <input id="new-client" name="client" type="text" autocomplete="off" maxlength="160" aria-label="اسم العميل" placeholder="اسم العميل" [(ngModel)]="clientName" />
+    <button type="submit" class="button primary" [disabled]="!clientName.trim() || saving">إضافة</button>
+    @if (clients.length) { <button type="button" class="button quiet" (click)="adding = false">إلغاء</button> }
+  </form>
+} @else { <button type="button" class="button outline new-client" (click)="startClient()">عميل جديد</button> }

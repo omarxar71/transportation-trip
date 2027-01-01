@@ -3,9 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { MonthlyRecord, Trip } from './core/models/trip.model';
 import { RecordsService } from './core/services/records.service';
-import { byUse, countTrips, fold, parseAmount, startingDate } from './core/utils/format';
-import { RecordDialogComponent } from './ui/record-dialog.component';
+import { byUse, countTrips, fold, parseAmount, readDay, startingDate, writeDay } from './core/utils/format';
+import { LedgerRowComponent } from './ui/ledger-row.component';
 import { TripFormComponent } from './ui/trip-form.component';
+import { TripStepsComponent } from './ui/trip-steps.component';
+import { YearPageComponent } from './ui/year-page.component';
 
 const trip = (over: Partial<Trip> = {}): Trip => ({ id: 't1', number: 1, date: '2026-12-10', destination: 'أسيوط', vehicleType: 'دبابة', contractor: 'محمود', driver: 'جمال', plate: 'أ ب ١', base: 4000, overnight: 0, returnCost: 0, drop: 0, fines: 0, aging: 0, holiday: 0, transfers: 0, notes: '', ...over });
 const record = (over: Partial<MonthlyRecord> = {}): MonthlyRecord => ({ id: 'r1', client: 'النيل', month: 'ديسمبر', year: 2026, name: 'النيل - ديسمبر 2026', trips: [trip()], ...over });
@@ -27,6 +29,16 @@ describe('format helpers', () => {
   });
 });
 
+describe('day cell', () => {
+  const december = { month: 'ديسمبر', year: 2026 };
+  it('reads a day of the record month or another month', () => {
+    expect(readDay('٢٦', december)).toBe('2026-12-26');
+    expect(readDay('3/1', december)).toBe('2027-01-03');
+    expect(readDay('32', december)).toBe(''); expect(readDay('31/11', december)).toBe(''); expect(readDay('غداً', december)).toBe('');
+  });
+  it('writes a date it can read back', () => { for (const day of ['2026-12-05', '2027-01-03', '2026-11-30']) expect(readDay(writeDay(day, december), december)).toBe(day); });
+});
+
 describe('entry forms', () => {
   let store: RecordsService; let http: HttpTestingController;
   beforeEach(() => {
@@ -41,17 +53,29 @@ describe('entry forms', () => {
     return fixture.componentInstance;
   };
 
-  it('suggests the next month when this month already has a record', () => {
-    const fixture = TestBed.createComponent(RecordDialogComponent); fixture.detectChanges();
-    fixture.componentInstance.suggestMonth(new Date(2026, 11, 20));
-    expect([fixture.componentInstance.month, fixture.componentInstance.year]).toEqual(['يناير', 2027]);
+  it('opens an existing month from the year page and asks before adding a new one', () => {
+    const fixture = TestBed.createComponent(YearPageComponent); fixture.componentInstance.activeId = 'r1'; fixture.detectChanges();
+    const page = fixture.componentInstance; let opened: MonthlyRecord | undefined;
+    page.opened.subscribe(value => opened = value);
+    page.press('النيل', 'ديسمبر'); expect(opened?.id).toBe('r1');
+    page.press('النيل', 'يناير'); expect(page.picked).toEqual({ client: 'النيل', month: 'يناير' });
+    http.expectNone(() => true);
   });
-  it('opens an existing month instead of creating a duplicate', () => {
-    const fixture = TestBed.createComponent(RecordDialogComponent); fixture.detectChanges();
-    const dialog = fixture.componentInstance; let opened: MonthlyRecord | undefined;
-    dialog.opened.subscribe(value => opened = value);
-    dialog.month = 'ديسمبر'; dialog.year = 2026; dialog.submit();
-    expect(opened?.id).toBe('r1'); http.expectNone(() => true);
+  it('asks for the vehicle in the ledger line only when the driver is new', () => {
+    const fixture = TestBed.createComponent(LedgerRowComponent);
+    fixture.componentInstance.record = store.records[0]; fixture.detectChanges();
+    const row = fixture.componentInstance;
+    row.enter('driver'); row.take('جمال'); expect([row.more, row.cell]).toEqual([false, 'destination']);
+    row.enter('driver'); row.plate = ''; row.contractor = ''; row.typeDriver('سيد'); row.key(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(row.more).toBeTrue();
+  });
+  it('skips the phone questions that the driver already answers', () => {
+    const fixture = TestBed.createComponent(TripStepsComponent);
+    fixture.componentInstance.record = store.records[0]; fixture.detectChanges();
+    const steps = fixture.componentInstance;
+    steps.pickDay('2026-12-12'); expect(steps.step).toBe('driver');
+    steps.pick('جمال'); expect(steps.step).toBe('destination');
+    steps.pick('أسيوط'); steps.takePrice(4000); expect(steps.step).toBe('review');
   });
   it('fills the vehicle, contractor and last price from earlier trips', () => {
     const form = openTripForm(); form.setDriver('جمال'); form.destination = 'أسيوط';

@@ -59,6 +59,28 @@ const weekdayFormat = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' });
 export const dayLabel = (value: string): string => value ? dayFormat.format(parseIso(value)) : '';
 export const weekdayLabel = (value: string): string => value ? weekdayFormat.format(parseIso(value)) : '';
 
+/**
+ * Reads the day cell: a day number belongs to the record's month, and "3/1" names another month.
+ * Returns '' when it is not a real date.
+ */
+export function readDay(text: string, record: { month: string; year: number }, today = new Date()): string {
+  const parts = /^(\d{1,2})(?:\s*[/-]\s*(\d{1,2}))?$/.exec(westernDigits(text).trim());
+  if (!parts) return '';
+  const known = MONTHS.indexOf(record.month), own = known < 0 ? today.getMonth() : known;
+  const day = Number(parts[1]), month = parts[2] ? Number(parts[2]) - 1 : own;
+  // January written in a December record means the following January.
+  const year = record.year + (month - own > 6 ? -1 : month - own < -6 ? 1 : 0);
+  const date = new Date(year, month, day);
+  return month >= 0 && month < 12 && date.getMonth() === month && date.getDate() === day ? isoDate(date) : '';
+}
+/** The shortest text that readDay turns back into the same date. */
+export function writeDay(value: string, record: { month: string; year: number }, today = new Date()): string {
+  if (!value) return '';
+  const date = parseIso(value), known = MONTHS.indexOf(record.month);
+  const own = known < 0 ? today.getMonth() : known;
+  return date.getMonth() === own ? digits(date.getDate()) : `${digits(date.getDate())}/${digits(date.getMonth() + 1)}`;
+}
+
 export const recordTotal = (record: MonthlyRecord): number => record.trips.reduce((sum, trip) => sum + tripTotal(trip), 0);
 export const recordBase = (record: MonthlyRecord): number => record.trips.reduce((sum, trip) => sum + trip.base, 0);
 

@@ -12,10 +12,10 @@
         <label for="trip-date">التاريخ</label>
         <div class="date-row">
           <div class="stepper wide">
-            <button type="button" aria-label="اليوم السابق" (click)="step(-1)">‹</button>
+            <button type="button" aria-label="اليوم السابق" (click)="moveDay(-1)">‹</button>
             <span class="date-face"><b>{{ date ? weekdayLabel(date) : 'اختر اليوم' }}</b> {{ dayLabel(date) }}
               <input #day id="trip-date" type="date" name="date" [(ngModel)]="date" (click)="day.showPicker()" [attr.aria-invalid]="!!problems.date" /></span>
-            <button type="button" aria-label="اليوم التالي" (click)="step(1)">›</button>
+            <button type="button" aria-label="اليوم التالي" (click)="moveDay(1)">›</button>
           </div>
           @if (currentMonth) {
           <button type="button" class="chip" [class.on]="date === today" (click)="date = today">اليوم</button>

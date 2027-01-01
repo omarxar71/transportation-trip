@@ -1,0 +1,79 @@
+<dialog appModal class="dialog drawer steps" aria-labelledby="steps-title" (dismissed)="dismiss()">
+  <header class="dialog-head">
+    <div><h2 id="steps-title">نقلة جديدة</h2><p>{{ record.client }}، {{ record.month }} {{ digits(record.year) }}</p></div>
+    <button type="button" class="icon-button" aria-label="إغلاق" (click)="dismiss()">×</button>
+  </header>
+
+  <nav class="step-tabs" aria-label="خطوات النقلة">
+    @for (item of steps; track item[0]) { <button type="button" [class.on]="step === item[0]" [class.done]="!!answer(item[0])" [attr.aria-current]="step === item[0] ? 'step' : null" (click)="go(item[0])">{{ item[1] }}</button> }
+  </nav>
+
+  <div class="dialog-body">
+    @if (confirmation) { <p class="alert good" role="status">{{ confirmation }}</p> }
+    @if (step !== 'review') { <h3 class="question">{{ label }}</h3> }
+
+    @if (step === 'date') {
+      @if (days.length) {
+        <div class="calendar">
+          @for (name of week; track name) { <small>{{ name }}</small> }
+          @for (blank of blanks; track blank) { <span></span> }
+          @for (day of days; track day.value) {
+            <button type="button" [class.on]="day.value === date" [class.today]="day.value === today" [attr.aria-pressed]="day.value === date" [attr.aria-label]="dayLabel(day.value) + (day.used ? '، مسجل فيه نقلات' : '')" (click)="pickDay(day.value)">{{ digits(day.n) }}@if (day.used) { <i aria-hidden="true"></i> }</button>
+          }
+        </div>
+      }
+      @if (otherDate) {
+        <div class="field"><label for="step-date">التاريخ</label><input id="step-date" type="date" class="plain-date" name="date" [(ngModel)]="date" /></div>
+        <button type="button" class="button primary" [disabled]="!date" (click)="next()">متابعة</button>
+      } @else { <button type="button" class="link" (click)="otherDate = true">تاريخ خارج هذا الشهر</button> }
+    }
+
+    @if (naming) {
+      @if (step === 'plate') { <div class="segmented" role="group" aria-label="نوع السيارة">@for (type of types; track type) { <button type="button" [class.on]="vehicleType === type" [attr.aria-pressed]="vehicleType === type" (click)="vehicleType = type">{{ type }}</button> }</div> }
+      <form class="step-type" (submit)="$event.preventDefault(); pick(typed)">
+        <input name="typed" type="text" autocomplete="off" maxlength="160" [attr.aria-label]="label" placeholder="ابحث أو اكتب جديداً" [(ngModel)]="typed" />
+        @if (isNew) { <button type="submit" class="button primary">إضافة</button> }
+      </form>
+      <div class="choices">@for (name of choices; track name) { <button type="button" [class.on]="name === current" [attr.aria-pressed]="name === current" (click)="pick(name)">{{ name }}</button> }</div>
+    }
+
+    @if (step === 'base') {
+      <form class="field" novalidate (submit)="$event.preventDefault(); confirmBase()">
+        <div class="amount big"><input id="step-base" name="base" type="text" inputmode="decimal" autocomplete="off" aria-label="النولون" placeholder="٠" [(ngModel)]="base" (input)="clear('base')" [attr.aria-invalid]="!!problems.base" /><span>جنيه</span></div>
+        @if (problems.base) { <p class="field-error">{{ problems.base }}</p> }
+        @if (lastPrice; as price) { <button type="button" class="suggestion" (click)="takePrice(price)">آخر {{ vehicleType }} إلى {{ destination }}: <b>{{ money(price) }}</b> جنيه</button> }
+        <button type="submit" class="button primary">متابعة</button>
+      </form>
+    }
+
+    @if (step === 'review') {
+      <dl class="review">@for (item of steps; track item[0]) { @if (item[0] !== 'review') { <div><dt>{{ item[1] }}</dt><dd>{{ answer(item[0]) || 'ناقص' }}</dd><button type="button" class="link" [attr.aria-label]="'تغيير ' + item[1]" (click)="go(item[0])">تغيير</button></div> } }</dl>
+      @if (outsideMonth) { <p class="hint warn">هذا التاريخ خارج شهر السجل ({{ record.month }} {{ digits(record.year) }}).</p> }
+      <div class="field"><span class="field-label">الإضافات</span>
+        @for (extra of usedExtras; track extra[0]) {
+          <div class="extra-row"><label [attr.for]="'step-' + extra[0]">{{ extra[1] }}</label>
+            <div class="amount"><input [id]="'step-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="٠" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /><span>جنيه</span></div>
+            <button type="button" class="icon-button" [attr.aria-label]="'إزالة ' + extra[1]" (click)="removeExtra(extra[0])">×</button></div>
+          @if (problems[extra[0]]) { <p class="field-error">{{ problems[extra[0]] }}</p> }
+        }
+        <div class="chips">@for (extra of unusedExtras; track extra[0]) { <button type="button" class="chip add" (click)="amounts[extra[0]] = ''">{{ extra[1] }}</button> }</div>
+      </div>
+      <div class="field"><label for="step-notes">ملاحظات</label><textarea id="step-notes" name="notes" rows="2" maxlength="5000" [(ngModel)]="notes"></textarea></div>
+    }
+  </div>
+
+  @if (asking || step === 'review') {
+    <footer class="dialog-foot">
+      @if (error) { <p class="alert" role="alert">{{ error }}</p> }
+      @if (asking) {
+        <p class="foot-note" role="alert">لم تُسجّل هذه النقلة بعد.</p>
+        <button type="button" class="button quiet" (click)="closed.emit()">إغلاق بدون تسجيل</button>
+        <button type="button" class="button primary" (click)="asking = false">متابعة</button>
+      } @else {
+        <div class="form-total"><span>الإجمالي</span><b>{{ money(total) }}</b></div>
+        <button type="button" class="button outline" [disabled]="saving" (click)="save(true)">سجّل وأضف أخرى</button>
+        <button type="button" class="button record" [disabled]="saving" (click)="save(false)">{{ saving ? 'جارٍ الحفظ...' : 'سجّل النقلة' }}</button>
+      }
+    </footer>
+  }
+</dialog>

@@ -3,7 +3,7 @@
   <header class="topbar">
     <b class="brand">شركة الرحمة</b>
     <nav aria-label="أقسام البرنامج">
-      @for (item of views; track item[0]) { <button type="button" [class.on]="view === item[0]" [attr.aria-current]="view === item[0] ? 'page' : null" (click)="view = item[0]">{{ item[1] }}</button> }
+      @for (item of views; track item[0]) { <button type="button" [class.on]="view === item[0]" [attr.aria-current]="view === item[0] ? 'page' : null" (click)="go(item[0])">{{ item[1] }}</button> }
     </nav>
     <div class="account"><span>{{ store.username }}</span><button type="button" (click)="logout()">خروج</button></div>
   </header>
@@ -12,92 +12,78 @@
 
   @if (store.loading) { <p class="loading" role="status">جارٍ تحميل السجلات...</p> }
   @else if (!loadFailed) {
-  @if (view === 'records') {
-    @if (active; as record) {
-    <div class="workspace">
-      <aside class="rail" aria-label="السجلات الشهرية">
-        <button type="button" class="button outline" (click)="startRecord()">سجل شهر جديد</button>
-        <ng-container [ngTemplateOutlet]="recordList" />
-      </aside>
+  @if (view === 'ledger') {
+  <div class="book" [class.show-year]="showYear || !active">
+    <section class="leaf year-leaf" aria-label="شهور السنة">
+      @if (active) { <button type="button" class="button outline back" (click)="showYear = false">ارجع إلى {{ active.client }}، {{ active.month }}</button> }
+      <app-year-page [activeId]="active?.id ?? ''" (opened)="openRecord($event)" />
+    </section>
 
-      <main class="sheet">
-        <div class="statement">
-          <div class="who">
-            <h1>{{ record.client }}</h1>
-            <p>{{ record.month }} {{ digits(record.year) }} {{ suffix(record) }}</p>
-            <button type="button" class="button outline switch" (click)="choosingRecord = true">كل السجلات</button>
-          </div>
-          <dl class="sum">
-            <div><dt>النولون</dt><dd>{{ money(recordBase(record)) }}</dd></div>
-            <span aria-hidden="true">+</span>
-            <div><dt>الإضافات</dt><dd>{{ money(recordTotal(record) - recordBase(record)) }}</dd></div>
-            <span aria-hidden="true">=</span>
-            <div class="grand"><dt>الإجمالي بالجنيه</dt><dd>{{ money(recordTotal(record)) }}</dd></div>
-          </dl>
+    @for (record of open; track record.id) {
+    <main class="leaf month-leaf">
+      <div class="month-head">
+        <div>
+          <button type="button" class="button outline to-year" (click)="showYear = true">كل الشهور</button>
+          <h1>{{ record.client }}</h1>
+          <p>{{ record.month }} {{ digits(record.year) }}، {{ countTrips(record.trips.length) }}</p>
         </div>
-
+        @if (record.trips.length) { <p class="month-sum">الإجمالي <b>{{ money(recordTotal(record)) }}</b> جنيه</p> }
+      </div>
+      @if (siblings.length > 1) { <div class="chips siblings">@for (item of siblings; track item.id; let i = $index) { <button type="button" class="chip" [class.on]="item.id === record.id" (click)="openRecord(item)">سجل {{ digits(i + 1) }}</button> }</div> }
+      @if (record.trips.length) {
         <div class="tools">
-          <button type="button" class="button primary add-trip" (click)="tripForm = {}">إضافة نقلة</button>
-          @if (record.trips.length) {
-            <input type="search" aria-label="بحث في النقلات" placeholder="ابحث برقم أو وجهة أو سائق" [(ngModel)]="query" />
-            <select aria-label="السائق" [(ngModel)]="filterDriver"><option value="">كل السائقين</option>@for (name of recordDrivers; track name) { <option [value]="name">{{ name }}</option> }</select>
-            <button type="button" class="button outline export" [disabled]="exporting" (click)="exportExcel()">{{ exporting ? 'جارٍ التجهيز...' : 'تحميل Excel' }}</button>
-          }
+          <input type="search" aria-label="بحث في النقلات" placeholder="ابحث باسم السائق أو الوجهة" [(ngModel)]="query" />
+          @if (query.trim()) { <span>{{ countTrips(visibleTrips.length) }}، <b>{{ money(visibleTotal) }}</b> جنيه</span> }
+          <button type="button" class="button outline export" [disabled]="exporting" (click)="exportExcel()">{{ exporting ? 'جارٍ التجهيز...' : 'تحميل Excel' }}</button>
         </div>
+      }
 
-        @if (!record.trips.length) {
-          <div class="empty"><h2>لا توجد نقلات في هذا السجل بعد</h2><p>أضف أول نقلة، وسيُحسب الإجمالي تلقائياً.</p></div>
-        } @else if (!visibleTrips.length) {
-          <div class="empty"><h2>لا توجد نقلات مطابقة للبحث</h2><button type="button" class="button quiet" (click)="query = ''; filterDriver = ''">عرض كل النقلات</button></div>
-        } @else {
-          <table>
-            <thead><tr><th>رقم</th><th>التاريخ</th><th>الوجهة</th><th>السائق والمقاول</th><th>السيارة</th><th class="n">النولون</th><th class="n">الإضافات</th><th class="n">الإجمالي</th><th><span class="sr">إجراءات</span></th></tr></thead>
-            <tbody>
-              @for (trip of visibleTrips; track trip.id) {
-                <tr [id]="'trip-' + trip.id" [class.fresh]="trip.id === highlightId" (click)="tripForm = { trip: trip }">
-                  <td class="c-num">{{ digits(trip.number) }}</td>
-                  <td class="c-date"><b>{{ dayLabel(trip.date) }}</b> <small>{{ weekdayLabel(trip.date) }}</small></td>
-                  <td class="c-dest"><b>{{ trip.destination }}</b>@if (trip.notes) { <small>{{ trip.notes }}</small> }</td>
-                  <td class="c-driver">{{ trip.driver }} <small>{{ trip.contractor }}</small></td>
-                  <td class="c-plate"><app-plate [plate]="trip.plate" /> <small>{{ trip.vehicleType }}</small></td>
-                  <td class="n c-base">{{ money(trip.base) }}</td>
-                  <td class="n c-extra">@if (tripTotal(trip) - trip.base) { {{ money(tripTotal(trip) - trip.base) }} <small>{{ extrasOf(trip) }}</small> }</td>
-                  <td class="n c-total"><b>{{ money(tripTotal(trip)) }}</b></td>
-                  <td class="c-act"><button type="button" class="button quiet" [attr.aria-label]="'تعديل النقلة رقم ' + trip.number" (click)="$event.stopPropagation(); tripForm = { trip: trip }">تعديل</button><button type="button" class="icon-button" [attr.aria-label]="'حذف النقلة رقم ' + trip.number" (click)="$event.stopPropagation(); askDelete(trip)">×</button></td>
+      @if (phone) {
+        @if (!record.trips.length) { <p class="none-yet">لا توجد نقلات في هذا الشهر بعد. اضغط «نقلة جديدة» لتسجيل أول نقلة.</p> }
+        <ul class="trips" [class.none]="!visibleTrips.length">
+          @for (trip of visibleTrips; track trip.id) {
+            <li [id]="'trip-' + trip.id" [class.fresh]="trip.id === highlightId"><button type="button" (click)="editing = trip.id">
+              <span class="t-no">{{ digits(trip.number) }}</span><b class="t-place">{{ trip.destination }}</b><b class="t-sum">{{ money(tripTotal(trip)) }}</b>
+              <span class="t-who">{{ dayLabel(trip.date) }}، {{ trip.driver }}</span><span class="t-plate">{{ trip.plate || trip.vehicleType }}</span>
+              @if (extrasOf(trip) || trip.notes) { <small class="t-more">{{ extrasOf(trip) }}@if (extrasOf(trip) && trip.notes) {، }{{ trip.notes }}</small> }
+            </button></li>
+          }
+        </ul>
+        @if (query.trim() && !visibleTrips.length) { <p class="none-yet">لا توجد نقلات مطابقة للبحث.</p> }
+        <div class="add-bar"><button type="button" class="button record" (click)="stepping = true">نقلة جديدة</button></div>
+      } @else {
+        <table class="trips-table">
+          <thead><tr><th scope="col">رقم</th><th scope="col">اليوم</th><th scope="col">السائق والسيارة</th><th scope="col">الوجهة</th><th scope="col">النولون</th><th scope="col">الإضافات</th><th scope="col">الإجمالي</th></tr></thead>
+          <tbody>
+            @for (trip of visibleTrips; track trip.id) {
+              @if (trip.id === editing) {
+                <tr class="editing"><td colspan="7"><app-ledger-row [record]="record" [trip]="trip" [number]="trip.number" (closed)="editing = ''" (saved)="tripSaved($event)" (remove)="askDelete($event)" /></td></tr>
+              } @else {
+                <tr [id]="'trip-' + trip.id" [class.fresh]="trip.id === highlightId" (click)="edit(trip)">
+                  <td><button type="button" class="row-no" [attr.aria-label]="'تعديل النقلة رقم ' + trip.number">{{ digits(trip.number) }}</button></td>
+                  <td>{{ dayLabel(trip.date) }}<small>{{ weekdayLabel(trip.date) }}</small></td>
+                  <td><b>{{ trip.driver }}</b><small>{{ trip.plate || trip.vehicleType }}، {{ trip.contractor }}</small></td>
+                  <td>{{ trip.destination }}@if (trip.notes) { <small>{{ trip.notes }}</small> }</td>
+                  <td>{{ money(trip.base) }}</td>
+                  <td>@if (tripTotal(trip) - trip.base) { {{ money(tripTotal(trip) - trip.base) }}<small>{{ extrasUnder(trip) }}</small> }</td>
+                  <td><b>{{ money(tripTotal(trip)) }}</b></td>
                 </tr>
               }
-            </tbody>
-          </table>
-          <div class="sheet-foot"><span>{{ filtering ? countTrips(visibleTrips.length) + ' من ' + digits(record.trips.length) : countTrips(record.trips.length) }}</span><b>{{ money(visibleTotal) }} جنيه</b></div>
-        }
-      </main>
-    </div>
-    <button type="button" class="button primary float-add" (click)="tripForm = {}">إضافة نقلة</button>
-    } @else {
-      <main class="page"><div class="empty first"><h2>ابدأ بأول سجل شهري</h2><p>اختر العميل والشهر، ثم سجّل نقلات هذا الشهر داخله.</p><button type="button" class="button primary" (click)="startRecord()">سجل شهر جديد</button></div></main>
-    }
-  }
-
-  @if (view === 'clients') {
-    <main class="page">
-      <div class="page-head"><h1>العملاء</h1><button type="button" class="button primary" (click)="startAdding('clients')">إضافة عميل</button></div>
-      @if (adding === 'clients') { <ng-container [ngTemplateOutlet]="addForm" [ngTemplateOutletContext]="{ label: 'اسم العميل' }" /> }
-      <ul class="list">
-        @for (client of clients; track client) {
-          <li class="client">
-            <div class="client-head"><b>{{ client }}</b><span>{{ countRecords(recordsOf(client).length) }}@if (recordsOf(client).length) {، {{ money(clientTotal(client)) }} جنيه}</span></div>
-            <div class="chips">
-              @for (record of recordsOf(client); track record.id) { <button type="button" class="chip" (click)="openRecord(record)">{{ record.month }} {{ digits(record.year) }} {{ suffix(record) }}</button> }
-              <button type="button" class="chip add" (click)="startRecord(client)">شهر جديد</button>
-            </div>
-          </li>
-        } @empty { <li class="none-yet">لا يوجد عملاء بعد. أضف عميلاً، أو أنشئ سجلاً شهرياً وسيُضاف العميل معه.</li> }
-      </ul>
+            } @empty { <tr class="blank"><td colspan="7">{{ query.trim() ? 'لا توجد نقلات مطابقة للبحث.' : 'اكتب أول نقلة في السطر التالي، واضغط Enter للانتقال بين الخانات.' }}</td></tr> }
+          </tbody>
+        </table>
+        <div class="entry"><app-ledger-row [record]="record" [number]="nextNumber(record)" (saved)="tripSaved($event)" /></div>
+      }
+      <button type="button" class="link another" [disabled]="openingAnother" (click)="openAnother(record)">فتح سجل إضافي لنفس الشهر</button>
     </main>
+    }
+  </div>
+  @if (stepping && active) { <app-trip-steps [record]="active" (closed)="stepping = false" (saved)="tripSaved($event)" /> }
+  @if (phone && active && editedTrip) { <app-trip-form [record]="active" [trip]="editedTrip" (closed)="editing = ''" (saved)="tripSaved($event)" (remove)="askDelete($event)" /> }
   }
 
   @if (view === 'people') {
-    <main class="page">
+    <main class="leaf page">
       <div class="page-head"><h1>السائقون والسيارات</h1></div>
       <div class="columns">
         <section class="wide">
@@ -130,33 +116,20 @@
   }
   }
 
-  @if (choosingRecord) {
-    <dialog appModal class="dialog" aria-labelledby="choose-title" (dismissed)="choosingRecord = false">
-      <header class="dialog-head"><h2 id="choose-title">السجلات الشهرية</h2><button type="button" class="icon-button" aria-label="إغلاق" (click)="choosingRecord = false">×</button></header>
-      <div class="dialog-body"><ng-container [ngTemplateOutlet]="recordList" /></div>
-      <footer class="dialog-foot"><button type="button" class="button primary grow" (click)="startRecord()">سجل شهر جديد</button></footer>
-    </dialog>
-  }
-  @if (newRecordFor !== null) { <app-record-dialog [presetClient]="newRecordFor" (closed)="newRecordFor = null" (opened)="openRecord($event)" /> }
-  @if (tripForm && active) { <app-trip-form [record]="active" [trip]="tripForm.trip" (closed)="tripForm = null" (saved)="tripSaved($event)" (remove)="askDelete($event)" /> }
   @if (deleting; as trip) {
     <dialog appModal class="dialog small" aria-labelledby="delete-title" (dismissed)="deleting = null">
       <div class="dialog-body"><h2 id="delete-title">حذف النقلة رقم {{ digits(trip.number) }}؟</h2><p>{{ trip.destination }}، {{ dayLabel(trip.date) }}، {{ money(tripTotal(trip)) }} جنيه. لا يمكن استرجاعها بعد الحذف.</p>@if (deleteError) { <p class="alert" role="alert">{{ deleteError }}</p> }</div>
       <footer class="dialog-foot"><button type="button" class="button quiet" (click)="deleting = null">إلغاء</button><button type="button" class="button danger" [disabled]="deletePending" (click)="confirmDelete()">{{ deletePending ? 'جارٍ الحذف...' : 'حذف النقلة' }}</button></footer>
     </dialog>
   }
-  <div class="toast-area" aria-live="polite">@if (toast && !tripForm) { <span class="toast">{{ toast }}</span> }</div>
+  @if (leaving) {
+    <dialog appModal class="dialog small" aria-labelledby="leave-title" (dismissed)="leaving = null">
+      <div class="dialog-body"><h2 id="leave-title">السطر لم يُسجّل بعد</h2><p>كتبت بيانات نقلة ولم تسجلها. إذا تابعت فستُمسح.</p></div>
+      <footer class="dialog-foot"><button type="button" class="button quiet" (click)="dropLine()">متابعة بدون تسجيل</button><button type="button" class="button primary" (click)="leaving = null">ارجع للسطر</button></footer>
+    </dialog>
+  }
+  <div class="toast-area" aria-live="polite">@if (toast && !stepping) { <span class="toast">{{ toast }}</span> }</div>
 </div>
-
-<ng-template #recordList>
-  <ul class="records">
-    @for (record of records; track record.id) {
-      <li><button type="button" [class.on]="record.id === active?.id" [attr.aria-current]="record.id === active?.id" (click)="openRecord(record)">
-        <b>{{ record.client }}</b><span>{{ record.month }} {{ digits(record.year) }} {{ suffix(record) }}</span><small>{{ countTrips(record.trips.length) }}</small><small class="n">{{ money(recordTotal(record)) }}</small>
-      </button></li>
-    }
-  </ul>
-</ng-template>
 
 <ng-template #addForm let-label="label">
   <form class="add-form" (submit)="$event.preventDefault(); add()">

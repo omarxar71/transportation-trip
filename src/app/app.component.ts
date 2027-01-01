@@ -1,88 +1,115 @@
-import { Component } from '@angular/core';
+import { Component, HostListener, NgZone, QueryList, ViewChildren } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EXTRA_FIELDS, MonthlyRecord, Trip, tripTotal } from './core/models/trip.model';
 import { RecordsService } from './core/services/records.service';
-import { byUse, countRecords, countTrips, dayLabel, digits, fold, money, newestFirst, recordBase, recordTotal, weekdayLabel } from './core/utils/format';
+import { countTrips, dayLabel, digits, fold, money, newestFirst, recordTotal, weekdayLabel } from './core/utils/format';
+import { LedgerRowComponent } from './ui/ledger-row.component';
 import { ModalDirective } from './ui/modal.directive';
 import { PlateComponent } from './ui/plate.component';
-import { RecordDialogComponent } from './ui/record-dialog.component';
 import { TripFormComponent } from './ui/trip-form.component';
+import { TripStepsComponent } from './ui/trip-steps.component';
+import { YearPageComponent } from './ui/year-page.component';
 
-type View = 'records' | 'clients' | 'people';
-type NameKind = 'clients' | 'drivers' | 'contractors';
+type View = 'ledger' | 'people';
+type NameKind = 'drivers' | 'contractors';
+const PHONE = '(max-width: 759px)';
 
 @Component({
   selector: 'app-root', standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, ModalDirective, PlateComponent, RecordDialogComponent, TripFormComponent],
+  imports: [NgTemplateOutlet, FormsModule, LedgerRowComponent, ModalDirective, PlateComponent, TripFormComponent, TripStepsComponent, YearPageComponent],
   templateUrl: './app.component.html', styleUrl: './app.component.scss'
 })
 export class AppComponent {
-  readonly views: Array<[View, string]> = [['records', 'السجلات'], ['clients', 'العملاء'], ['people', 'السائقون والسيارات']];
+  readonly views: Array<[View, string]> = [['ledger', 'الدفتر'], ['people', 'السائقون والسيارات']];
   readonly types = ['جامبو', 'دبابة'];
-  view: View = 'records'; activeId = ''; query = ''; filterDriver = '';
+  view: View = 'ledger'; activeId = ''; query = '';
+  phone = matchMedia(PHONE).matches; showYear = false; editing = ''; stepping = false;
+  /** What to do once the person agrees to drop a line they have not recorded. */
+  leaving: (() => void) | null = null;
+  @ViewChildren(LedgerRowComponent) private rows?: QueryList<LedgerRowComponent>;
   loginUsername = ''; loginPassword = ''; loginError = ''; signingIn = false;
   actionError = ''; toast = ''; highlightId = ''; exporting = false; loadFailed = false;
-  newRecordFor: string | null = null; tripForm: { trip?: Trip } | null = null; choosingRecord = false;
+  openingAnother = false;
   deleting: Trip | null = null; deletePending = false; deleteError = '';
   adding: NameKind | 'vehicles' | '' = ''; newName = ''; newType = 'جامبو'; addPending = false;
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   readonly money = money; readonly digits = digits; readonly dayLabel = dayLabel; readonly weekdayLabel = weekdayLabel;
-  readonly countTrips = countTrips; readonly countRecords = countRecords; readonly recordTotal = recordTotal; readonly recordBase = recordBase; readonly tripTotal = tripTotal;
+  readonly countTrips = countTrips; readonly recordTotal = recordTotal; readonly tripTotal = tripTotal;
 
-  constructor(public store: RecordsService) { if (store.authenticated) void this.loadData(); }
+  constructor(public store: RecordsService, zone: NgZone) {
+    matchMedia(PHONE).addEventListener('change', event => zone.run(() => this.phone = event.matches));
+    if (store.authenticated) void this.loadData();
+  }
+  @HostListener('window:beforeunload', ['$event']) onUnload(event: Event): void { if (this.unsaved) event.preventDefault(); }
 
   get records(): MonthlyRecord[] { return newestFirst(this.store.records); }
   get active(): MonthlyRecord | undefined { return this.store.records.find(r => r.id === this.activeId) ?? this.records[0]; }
-  get clients(): string[] { return byUse(this.store.catalogs.clients.map(item => item.name), this.store.records.map(r => r.client)); }
+  /** The open month, as a list so that changing the month starts a clean line. */
+  get open(): MonthlyRecord[] { return this.active ? [this.active] : []; }
+  get siblings(): MonthlyRecord[] { const a = this.active; return a ? this.store.records.filter(r => r.client === a.client && r.month === a.month && r.year === a.year) : []; }
+  get editedTrip(): Trip | undefined { return this.active?.trips.find(t => t.id === this.editing); }
+  get unsaved(): boolean { return !!this.rows?.some(row => row.dirty); }
   get drivers() { return this.store.catalogs.drivers; }
   get contractors() { return this.store.catalogs.contractors; }
   get vehicles() { return this.store.catalogs.vehicles; }
-  get recordDrivers(): string[] { return [...new Set(this.active?.trips.map(t => t.driver) ?? [])]; }
-  get filtering(): boolean { return !!this.query.trim() || !!this.filterDriver; }
   get visibleTrips(): Trip[] {
     const query = fold(this.query);
     return [...(this.active?.trips ?? [])]
-      .filter(t => (!this.filterDriver || t.driver === this.filterDriver) && (!query || fold([t.number, t.date, dayLabel(t.date), t.destination, t.driver, t.plate, t.contractor, t.notes].join(' ')).includes(query)))
+      .filter(t => (t.id === this.editing || !query || fold([t.number, t.date, dayLabel(t.date), t.destination, t.driver, t.plate, t.contractor, t.notes].join(' ')).includes(query)))
       .sort((a, b) => a.number - b.number);
   }
   get visibleTotal(): number { return this.visibleTrips.reduce((sum, trip) => sum + tripTotal(trip), 0); }
-  recordsOf(client: string): MonthlyRecord[] { return this.records.filter(r => r.client === client); }
-  clientTotal(client: string): number { return this.recordsOf(client).reduce((sum, r) => sum + recordTotal(r), 0); }
-  /** A second record for the same client and month is told apart by the end of its name. */
-  suffix(record: MonthlyRecord): string { return /\(\d+\)$/.exec(record.name)?.[0].replace(/\d+/, n => digits(Number(n))) ?? ''; }
+  nextNumber(record: MonthlyRecord): number { return Math.max(0, ...record.trips.map(t => t.number)) + 1; }
+  /** With a single addition the amount above it is already its own, so only its name is needed. */
+  extrasUnder(trip: Trip): string { const used = EXTRA_FIELDS.filter(([key]) => trip[key]); return used.length === 1 ? used[0][1] : this.extrasOf(trip); }
   extrasOf(trip: Trip): string { return EXTRA_FIELDS.filter(([key]) => trip[key]).map(([key, label]) => `${label} ${money(trip[key])}`).join('، '); }
 
   async loadData(): Promise<void> {
     this.loadFailed = false;
-    try { await this.store.load(); this.actionError = ''; }
+    try { await this.store.load(); this.pin(); this.actionError = ''; }
     catch (error) { if (this.store.authenticated) { this.loadFailed = true; this.actionError = this.store.errorMessage(error); } else this.loginError = 'انتهت الجلسة. سجّل الدخول مرة أخرى.'; }
   }
+  /** Keeps the newest month open by its id, so adding another month never swaps it from under a half-written line. */
+  private pin(): void { this.activeId = this.active?.id ?? ''; }
   async login(): Promise<void> {
     if (this.signingIn) return;
     this.signingIn = true; this.loginError = '';
-    try { await this.store.login(this.loginUsername, this.loginPassword); this.loginPassword = ''; this.actionError = ''; this.loadFailed = false; }
+    try { await this.store.login(this.loginUsername, this.loginPassword); this.pin(); this.loginPassword = ''; this.actionError = ''; this.loadFailed = false; }
     catch (error) { if (this.store.authenticated) { this.loadFailed = true; this.actionError = this.store.errorMessage(error); } else this.loginError = this.store.errorMessage(error); }
     finally { this.signingIn = false; }
   }
-  logout(): void { this.store.logout(); this.activeId = ''; this.view = 'records'; this.tripForm = null; this.newRecordFor = null; }
+  logout(): void { this.leave(() => { this.store.logout(); this.activeId = ''; this.view = 'ledger'; this.editing = ''; this.stepping = false; this.showYear = false; this.query = ''; }); }
 
+  /** Runs the action now, or after asking when it would drop a line that is still being written. */
+  leave(action: () => void, rows = this.rows?.toArray() ?? []): void { if (rows.some(row => row.dirty)) this.leaving = action; else action(); }
+  dropLine(): void { const action = this.leaving; this.leaving = null; action?.(); }
+  go(view: View): void { if (view !== this.view) this.leave(() => { this.view = view; this.editing = ''; }); }
   openRecord(record: MonthlyRecord): void {
-    this.activeId = record.id; this.view = 'records'; this.query = ''; this.filterDriver = ''; this.choosingRecord = false; this.newRecordFor = null; this.actionError = '';
+    if (record.id === this.active?.id) { this.activeId = record.id; this.showYear = false; return; }
+    this.leave(() => { this.activeId = record.id; this.query = ''; this.editing = ''; this.showYear = false; this.actionError = ''; scrollTo({ top: 0 }); });
   }
-  startRecord(client = ''): void { this.choosingRecord = false; this.newRecordFor = client; }
+  async openAnother(record: MonthlyRecord): Promise<void> {
+    if (this.openingAnother) return;
+    this.openingAnother = true;
+    const { client, month, year } = record;
+    try { this.openRecord(await this.store.addRecord({ client, month, year, name: `${client} - ${month} ${year} (${this.siblings.length + 1})` })); this.actionError = ''; }
+    catch (error) { this.actionError = this.store.errorMessage(error); }
+    finally { this.openingAnother = false; }
+  }
+  edit(trip: Trip): void { if (trip.id !== this.editing) this.leave(() => this.editing = trip.id, this.rows?.filter(row => !!row.trip)); }
   tripSaved(trip: Trip): void {
-    this.query = ''; this.filterDriver = ''; this.notify(`حُفظت النقلة رقم ${digits(trip.number)}`);
+    this.query = ''; this.notify(`سُجّلت النقلة رقم ${digits(trip.number)}`);
     this.highlightId = trip.id;
-    setTimeout(() => document.getElementById(`trip-${trip.id}`)?.scrollIntoView({ block: 'center' }));
+    setTimeout(() => document.getElementById(`trip-${trip.id}`)?.scrollIntoView({ block: 'nearest' }));
     setTimeout(() => { if (this.highlightId === trip.id) this.highlightId = ''; }, 3000);
   }
   askDelete(trip: Trip): void { this.deleteError = ''; this.deleting = trip; }
   async confirmDelete(): Promise<void> {
     if (!this.active || !this.deleting || this.deletePending) return;
     this.deletePending = true; this.deleteError = '';
-    try { await this.store.deleteTrip(this.active, this.deleting.id); this.notify(`حُذفت النقلة رقم ${digits(this.deleting.number)}`); this.deleting = null; this.tripForm = null; }
+    try { await this.store.deleteTrip(this.active, this.deleting.id); this.notify(`حُذفت النقلة رقم ${digits(this.deleting.number)}`); this.deleting = null; this.editing = ''; }
     catch (error) { this.deleteError = this.store.errorMessage(error); }
     finally { this.deletePending = false; }
   }
@@ -111,7 +138,7 @@ export class AppComponent {
     this.exporting = true;
     try {
       const url = URL.createObjectURL(await this.store.exportRecord(record.id)); const anchor = document.createElement('a');
-      anchor.href = url; anchor.download = `كشف-${record.name}.xlsx`; anchor.click(); URL.revokeObjectURL(url); this.actionError = '';
+      anchor.href = url; anchor.download = `كشف-${record.name}.xlsx`; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); this.actionError = '';
     } catch (error) { this.actionError = this.store.errorMessage(error); }
     finally { this.exporting = false; }
   }

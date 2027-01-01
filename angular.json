@@ -30,11 +30,9 @@
               "src/assets"
             ],
             "styles": [
-              "@fontsource-variable/alexandria/index.css",
-              "@fontsource/ibm-plex-sans-arabic/arabic-400.css",
-              "@fontsource/ibm-plex-sans-arabic/latin-400.css",
-              "@fontsource/ibm-plex-sans-arabic/arabic-600.css",
-              "@fontsource/ibm-plex-sans-arabic/latin-600.css",
+              "@fontsource-variable/vazirmatn/index.css",
+              "@fontsource/aref-ruqaa/arabic-700.css",
+              "@fontsource/aref-ruqaa/latin-700.css",
               "src/styles.scss"
             ],
             "scripts": []
