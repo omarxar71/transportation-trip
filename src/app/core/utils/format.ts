@@ -2,10 +2,10 @@ import { MonthlyRecord, Trip, tripTotal } from '../models/trip.model';
 
 export const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
-const moneyFormat = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
-const plainFormat = new Intl.NumberFormat('ar-EG', { useGrouping: false });
+const moneyFormat = new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 2 });
+const plainFormat = new Intl.NumberFormat('ar-EG-u-nu-latn', { useGrouping: false });
 export const money = (value: number): string => moneyFormat.format(value);
-/** Arabic digits without a thousands separator, for years and trip numbers. */
+/** Digits without a thousands separator, for years and trip numbers. */
 export const digits = (value: number): string => plainFormat.format(value);
 
 export function westernDigits(value: string): string {
@@ -54,8 +54,8 @@ export function parseIso(value: string): Date {
 export function shiftDay(value: string, days: number): string {
   const date = parseIso(value); date.setDate(date.getDate() + days); return isoDate(date);
 }
-const dayFormat = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long' });
-const weekdayFormat = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' });
+const dayFormat = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' });
+const weekdayFormat = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long' });
 export const dayLabel = (value: string): string => value ? dayFormat.format(parseIso(value)) : '';
 export const weekdayLabel = (value: string): string => value ? weekdayFormat.format(parseIso(value)) : '';
 

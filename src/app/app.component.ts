@@ -24,7 +24,8 @@ export class AppComponent {
   readonly views: Array<[View, string]> = [['ledger', 'الدفتر'], ['people', 'السائقون والسيارات']];
   readonly types = ['جامبو', 'دبابة'];
   view: View = 'ledger'; activeId = ''; query = '';
-  phone = matchMedia(PHONE).matches; showYear = false; editing = ''; stepping = false;
+  light = localStorage.getItem('rahma-theme') === 'light';
+  phone = matchMedia(PHONE).matches; editing = ''; stepping = false;
   /** What to do once the person agrees to drop a line they have not recorded. */
   leaving: (() => void) | null = null;
   @ViewChildren(LedgerRowComponent) private rows?: QueryList<LedgerRowComponent>;
@@ -39,6 +40,7 @@ export class AppComponent {
   readonly countTrips = countTrips; readonly recordTotal = recordTotal; readonly tripTotal = tripTotal;
 
   constructor(public store: RecordsService, zone: NgZone) {
+    this.setTheme(this.light);
     matchMedia(PHONE).addEventListener('change', event => zone.run(() => this.phone = event.matches));
     if (store.authenticated) void this.loadData();
   }
@@ -46,6 +48,11 @@ export class AppComponent {
 
   get records(): MonthlyRecord[] { return newestFirst(this.store.records); }
   get active(): MonthlyRecord | undefined { return this.store.records.find(r => r.id === this.activeId) ?? this.records[0]; }
+  setTheme(light: boolean): void {
+    this.light = light; localStorage.setItem('rahma-theme', light ? 'light' : 'dark');
+    document.documentElement.dataset['theme'] = light ? 'light' : 'dark';
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#f3f1ec' : '#0d0d0d');
+  }
   /** The open month, as a list so that changing the month starts a clean line. */
   get open(): MonthlyRecord[] { return this.active ? [this.active] : []; }
   get siblings(): MonthlyRecord[] { const a = this.active; return a ? this.store.records.filter(r => r.client === a.client && r.month === a.month && r.year === a.year) : []; }
@@ -80,15 +87,15 @@ export class AppComponent {
     catch (error) { if (this.store.authenticated) { this.loadFailed = true; this.actionError = this.store.errorMessage(error); } else this.loginError = this.store.errorMessage(error); }
     finally { this.signingIn = false; }
   }
-  logout(): void { this.leave(() => { this.store.logout(); this.activeId = ''; this.view = 'ledger'; this.editing = ''; this.stepping = false; this.showYear = false; this.query = ''; }); }
+  logout(): void { this.leave(() => { this.store.logout(); this.activeId = ''; this.view = 'ledger'; this.editing = ''; this.stepping = false; this.query = ''; }); }
 
   /** Runs the action now, or after asking when it would drop a line that is still being written. */
   leave(action: () => void, rows = this.rows?.toArray() ?? []): void { if (rows.some(row => row.dirty)) this.leaving = action; else action(); }
   dropLine(): void { const action = this.leaving; this.leaving = null; action?.(); }
   go(view: View): void { if (view !== this.view) this.leave(() => { this.view = view; this.editing = ''; }); }
   openRecord(record: MonthlyRecord): void {
-    if (record.id === this.active?.id) { this.activeId = record.id; this.showYear = false; return; }
-    this.leave(() => { this.activeId = record.id; this.query = ''; this.editing = ''; this.showYear = false; this.actionError = ''; scrollTo({ top: 0 }); });
+    if (record.id === this.active?.id) { this.activeId = record.id; return; }
+    this.leave(() => { this.activeId = record.id; this.query = ''; this.editing = ''; this.actionError = ''; scrollTo({ top: 0 }); });
   }
   async openAnother(record: MonthlyRecord): Promise<void> {
     if (this.openingAnother) return;

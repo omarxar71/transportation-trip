@@ -40,7 +40,8 @@ export class TripStepsComponent extends TripDraft {
   answer(step: Step): string {
     return { date: this.date ? `${this.weekdayLabel(this.date)} ${this.dayLabel(this.date)}` : '', driver: this.driver, plate: this.plate ? `${this.vehicleType} ${this.plate}` : '', contractor: this.contractor, destination: this.destination, base: parseAmount(this.base) ? `${this.base} جنيه` : '', review: '' }[step];
   }
-  go(step: Step): void { this.step = step; this.typed = ''; this.error = ''; this.confirmation = ''; if (step === 'base') this.focus('step-base'); }
+  go(step: Step): void { this.step = step; this.typed = ''; this.error = ''; this.confirmation = ''; this.showTab(); if (step === 'base') this.focus('step-base'); }
+  private showTab(): void { setTimeout(() => this.host.nativeElement.querySelector('.step-tabs .on')?.scrollIntoView({ inline: 'center', block: 'nearest' })); }
   /** Moves to the first question without an answer, so what the driver filled in is skipped. */
   next(): void { this.go(STEPS.find(([step]) => step !== 'review' && !this.answer(step))?.[0] ?? 'review'); }
   pickDay(value: string): void { this.date = value; this.clear('date'); this.next(); }
@@ -60,10 +61,10 @@ export class TripStepsComponent extends TripDraft {
   }
   protected override reveal(problem: Problem): void {
     const step = STEPS.find(([name]) => name === problem)?.[0];
-    if (step) this.step = step; else this.focus(`step-${problem}`);
+    if (step) { this.step = step; this.showTab(); } else this.focus(`step-${problem}`);
   }
   protected override afterSaved(): void {
     this.driver = ''; this.plate = ''; this.contractor = ''; this.vehicleType = 'جامبو';
-    this.markClean(); this.buildDays(); this.step = 'driver'; this.typed = '';
+    this.markClean(); this.buildDays(); this.step = 'driver'; this.typed = ''; this.showTab();
   }
 }

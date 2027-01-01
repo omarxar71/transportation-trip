@@ -39,7 +39,7 @@
 
     @if (step === 'base') {
       <form class="field" novalidate (submit)="$event.preventDefault(); confirmBase()">
-        <div class="amount big"><input id="step-base" name="base" type="text" inputmode="decimal" autocomplete="off" aria-label="النولون" placeholder="٠" [(ngModel)]="base" (input)="clear('base')" [attr.aria-invalid]="!!problems.base" /><span>جنيه</span></div>
+        <div class="amount big"><input id="step-base" name="base" type="text" inputmode="decimal" autocomplete="off" aria-label="النولون" placeholder="0" [(ngModel)]="base" (input)="clear('base')" [attr.aria-invalid]="!!problems.base" /><span>جنيه</span></div>
         @if (problems.base) { <p class="field-error">{{ problems.base }}</p> }
         @if (lastPrice; as price) { <button type="button" class="suggestion" (click)="takePrice(price)">آخر {{ vehicleType }} إلى {{ destination }}: <b>{{ money(price) }}</b> جنيه</button> }
         <button type="submit" class="button primary">متابعة</button>
@@ -52,7 +52,7 @@
       <div class="field"><span class="field-label">الإضافات</span>
         @for (extra of usedExtras; track extra[0]) {
           <div class="extra-row"><label [attr.for]="'step-' + extra[0]">{{ extra[1] }}</label>
-            <div class="amount"><input [id]="'step-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="٠" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /><span>جنيه</span></div>
+            <div class="amount"><input [id]="'step-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /><span>جنيه</span></div>
             <button type="button" class="icon-button" [attr.aria-label]="'إزالة ' + extra[1]" (click)="removeExtra(extra[0])">×</button></div>
           @if (problems[extra[0]]) { <p class="field-error">{{ problems[extra[0]] }}</p> }
         }
@@ -72,7 +72,7 @@
       } @else {
         <div class="form-total"><span>الإجمالي</span><b>{{ money(total) }}</b></div>
         <button type="button" class="button outline" [disabled]="saving" (click)="save(true)">سجّل وأضف أخرى</button>
-        <button type="button" class="button record" [disabled]="saving" (click)="save(false)">{{ saving ? 'جارٍ الحفظ...' : 'سجّل النقلة' }}</button>
+        <button type="button" class="button primary" [disabled]="saving" (click)="save(false)">{{ saving ? 'جارٍ الحفظ...' : 'سجّل النقلة' }}</button>
       }
     </footer>
   }

@@ -1,7 +1,7 @@
 <form class="line-form" novalidate (submit)="$event.preventDefault(); submit()">
   <div class="line">
     <span class="line-no">{{ digits(number) }}</span>
-    <input [id]="prefix + '-date'" name="date" type="text" inputmode="numeric" autocomplete="off" aria-label="اليوم" placeholder="اليوم" [ngModel]="dayText" (ngModelChange)="typeDay($event)" (focus)="enter('date')" (keydown)="key($event)" [class.here]="cell === 'date'" [attr.aria-invalid]="!!problems.date" />
+    <input [id]="prefix + '-date'" name="date" type="text" inputmode="numeric" autocomplete="off" aria-label="اليوم" placeholder="اليوم" [ngModel]="dayText" (ngModelChange)="typeDay($event)" (focus)="enter('date')" (blur)="tidyDay()" (keydown)="key($event)" [class.here]="cell === 'date'" [attr.aria-invalid]="!!problems.date" />
     <input [id]="prefix + '-driver'" name="driver" type="text" autocomplete="off" aria-label="السائق" placeholder="اسم السائق" [ngModel]="driver" (ngModelChange)="typeDriver($event)" (focus)="enter('driver')" (keydown)="key($event)" [class.here]="cell === 'driver'" [attr.aria-invalid]="!!problems.driver" />
     <input [id]="prefix + '-destination'" name="destination" type="text" autocomplete="off" aria-label="الوجهة" placeholder="الوجهة" [ngModel]="destination" (ngModelChange)="typeDestination($event)" (focus)="enter('destination')" (keydown)="key($event)" [class.here]="cell === 'destination'" [attr.aria-invalid]="!!problems.destination" />
     <input [id]="prefix + '-base'" name="base" type="text" inputmode="decimal" autocomplete="off" aria-label="النولون" placeholder="النولون" [(ngModel)]="base" (input)="clear('base')" (focus)="enter('base')" (blur)="tidyBase()" (keydown)="key($event)" [class.here]="cell === 'base'" [attr.aria-invalid]="!!problems.base" />
@@ -22,7 +22,7 @@
       <button type="button" class="button primary" (click)="asking = false">متابعة التعديل</button>
     } @else {
       @if (trip) { <button type="button" class="button danger-text" (click)="remove.emit(trip)">حذف</button><button type="button" class="button quiet" (click)="dismiss()">إلغاء</button> }
-      <button type="submit" class="button record" [id]="prefix + '-save'" [disabled]="saving">{{ saving ? 'جارٍ الحفظ...' : trip ? 'حفظ التعديل' : 'سجّل النقلة' }}</button>
+      <button type="submit" class="button primary" [id]="prefix + '-save'" [disabled]="saving">{{ saving ? 'جارٍ الحفظ...' : trip ? 'حفظ التعديل' : 'سجّل النقلة' }}</button>
     }
   </div>
 
@@ -46,7 +46,7 @@
       <div class="field wide"><span class="field-label">الإضافات</span>
         <div class="amounts">
           @for (extra of extras; track extra[0]) {
-            <label>{{ extra[1] }}<input [id]="prefix + '-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="٠" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /></label>
+            <label>{{ extra[1] }}<input [id]="prefix + '-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /></label>
           }
         </div></div>
     </div>

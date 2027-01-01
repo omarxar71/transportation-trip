@@ -16,7 +16,7 @@ export class LedgerRowComponent extends TripDraft {
   @Input() number = 0;
   cell: Cell = 'date'; dayText = ''; more = false; pointed = -1;
 
-  protected override dateProblem = 'اكتب يوماً صحيحاً، مثل ١٢، أو ٣/١ ليوم في شهر آخر.';
+  protected override dateProblem = 'اكتب يوماً صحيحاً، مثل 12، أو 3/1 ليوم في شهر آخر.';
 
   get prefix(): string { return this.trip ? 'edit' : 'new'; }
   override ngOnInit(): void {
@@ -45,6 +45,7 @@ export class LedgerRowComponent extends TripDraft {
 
   enter(cell: Cell): void { if (this.cell !== cell) this.pointed = -1; this.cell = cell; }
   typeDay(text: string): void { this.dayText = text; this.date = readDay(text, this.record); this.clear('date'); }
+  tidyDay(): void { if (this.date) this.dayText = writeDay(this.date, this.record); }
   typeDriver(name: string): void { this.pointed = -1; this.setDriver(name); }
   typeDestination(name: string): void { this.pointed = -1; this.destination = name; this.clear('destination'); }
   take(offer: string): void {

@@ -21,7 +21,7 @@ describe('format helpers', () => {
   });
   it('matches Arabic spelling variants', () => expect(fold('أحمد ١٢')).toBe(fold('احمد 12')));
   it('puts the most used names first', () => expect(byUse(['أ', 'ب'], ['ب'])).toEqual(['ب', 'أ']));
-  it('agrees the noun with the count', () => expect([1, 2, 5, 11].map(countTrips)).toEqual(['نقلة واحدة', 'نقلتان', '٥ نقلات', '١١ نقلة']));
+  it('agrees the noun with the count', () => expect([1, 2, 5, 11].map(countTrips)).toEqual(['نقلة واحدة', 'نقلتان', '5 نقلات', '11 نقلة']));
   it('starts a new trip inside the record month', () => {
     expect(startingDate(record(), new Date(2026, 11, 20))).toBe('2026-12-20');
     expect(startingDate(record(), new Date(2027, 0, 1))).toBe('2026-12-10');
@@ -54,11 +54,11 @@ describe('entry forms', () => {
   };
 
   it('opens an existing month from the year page and asks before adding a new one', () => {
-    const fixture = TestBed.createComponent(YearPageComponent); fixture.componentInstance.activeId = 'r1'; fixture.detectChanges();
+    const fixture = TestBed.createComponent(YearPageComponent); fixture.componentRef.setInput('activeId', 'r1'); fixture.detectChanges();
     const page = fixture.componentInstance; let opened: MonthlyRecord | undefined;
     page.opened.subscribe(value => opened = value);
-    page.press('النيل', 'ديسمبر'); expect(opened?.id).toBe('r1');
-    page.press('النيل', 'يناير'); expect(page.picked).toEqual({ client: 'النيل', month: 'يناير' });
+    page.press('ديسمبر'); expect(opened?.id).toBe('r1');
+    page.press('يناير'); expect(page.picked).toBe('يناير');
     http.expectNone(() => true);
   });
   it('asks for the vehicle in the ledger line only when the driver is new', () => {

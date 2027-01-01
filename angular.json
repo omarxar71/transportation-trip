@@ -30,9 +30,8 @@
               "src/assets"
             ],
             "styles": [
-              "@fontsource-variable/vazirmatn/index.css",
-              "@fontsource/aref-ruqaa/arabic-700.css",
-              "@fontsource/aref-ruqaa/latin-700.css",
+              "@fontsource-variable/noto-kufi-arabic/index.css",
+              "@fontsource-variable/host-grotesk/index.css",
               "src/styles.scss"
             ],
             "scripts": []

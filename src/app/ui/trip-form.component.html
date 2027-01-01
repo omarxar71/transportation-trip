@@ -55,7 +55,7 @@
 
       <div class="field">
         <label for="trip-base">النولون</label>
-        <div class="amount big"><input id="trip-base" name="base" type="text" inputmode="decimal" autocomplete="off" placeholder="٠" [(ngModel)]="base" (input)="clear('base')" (blur)="tidyBase()" [attr.aria-invalid]="!!problems.base" /><span>جنيه</span></div>
+        <div class="amount big"><input id="trip-base" name="base" type="text" inputmode="decimal" autocomplete="off" placeholder="0" [(ngModel)]="base" (input)="clear('base')" (blur)="tidyBase()" [attr.aria-invalid]="!!problems.base" /><span>جنيه</span></div>
         @if (problems.base) { <p class="field-error">{{ problems.base }}</p> }
         @if (lastPrice; as price) { <button type="button" class="suggestion" (click)="usePrice(price)">آخر {{ vehicleType }} إلى {{ destination }} كان <b>{{ money(price) }}</b> جنيه. استخدمه</button> }
       </div>
@@ -65,7 +65,7 @@
         @for (extra of usedExtras; track extra[0]) {
           <div class="extra-row">
             <label [attr.for]="'trip-' + extra[0]">{{ extra[1] }}</label>
-            <div class="amount"><input [id]="'trip-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="٠" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /><span>جنيه</span></div>
+            <div class="amount"><input [id]="'trip-' + extra[0]" [name]="extra[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" [(ngModel)]="amounts[extra[0]]" (input)="clear(extra[0])" (blur)="tidyExtra(extra[0])" [attr.aria-invalid]="!!problems[extra[0]]" /><span>جنيه</span></div>
             <button type="button" class="icon-button" [attr.aria-label]="'إزالة ' + extra[1]" (click)="removeExtra(extra[0])">×</button>
           </div>
           @if (problems[extra[0]]) { <p class="field-error">{{ problems[extra[0]] }}</p> }

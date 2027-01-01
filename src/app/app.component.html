@@ -5,7 +5,10 @@
     <nav aria-label="أقسام البرنامج">
       @for (item of views; track item[0]) { <button type="button" [class.on]="view === item[0]" [attr.aria-current]="view === item[0] ? 'page' : null" (click)="go(item[0])">{{ item[1] }}</button> }
     </nav>
-    <div class="account"><span>{{ store.username }}</span><button type="button" (click)="logout()">خروج</button></div>
+    <div class="account">
+      <button type="button" class="theme" [attr.aria-label]="light ? 'الوضع الداكن' : 'الوضع الفاتح'" (click)="setTheme(!light)"><svg viewBox="0 0 24 24" aria-hidden="true">@if (light) { <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" /> } @else { <circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /> }</svg></button>
+      <button type="button" class="button outline small" [attr.aria-label]="'خروج ' + store.username" (click)="logout()">خروج</button>
+    </div>
   </header>
 
   @if (actionError) { <div class="alert page-alert" role="alert"><span>{{ actionError }}</span>@if (loadFailed) { <button type="button" class="button quiet" (click)="loadData()">إعادة المحاولة</button> } @else { <button type="button" class="icon-button" aria-label="إخفاء" (click)="actionError = ''">×</button> }</div> }
@@ -13,28 +16,24 @@
   @if (store.loading) { <p class="loading" role="status">جارٍ تحميل السجلات...</p> }
   @else if (!loadFailed) {
   @if (view === 'ledger') {
-  <div class="book" [class.show-year]="showYear || !active">
-    <section class="leaf year-leaf" aria-label="شهور السنة">
-      @if (active) { <button type="button" class="button outline back" (click)="showYear = false">ارجع إلى {{ active.client }}، {{ active.month }}</button> }
-      <app-year-page [activeId]="active?.id ?? ''" (opened)="openRecord($event)" />
-    </section>
-
+  <main class="section ledger">
     @for (record of open; track record.id) {
-    <main class="leaf month-leaf">
-      <div class="month-head">
-        <div>
-          <button type="button" class="button outline to-year" (click)="showYear = true">كل الشهور</button>
-          <h1>{{ record.client }}</h1>
-          <p>{{ record.month }} {{ digits(record.year) }}، {{ countTrips(record.trips.length) }}</p>
-        </div>
-        @if (record.trips.length) { <p class="month-sum">الإجمالي <b>{{ money(recordTotal(record)) }}</b> جنيه</p> }
-      </div>
+      <header class="hero">
+        <div><h1>{{ record.client }}</h1><p>{{ record.month }} {{ digits(record.year) }}، {{ countTrips(record.trips.length) }}</p></div>
+        @if (record.trips.length) { <p class="total"><span>إجمالي الشهر</span><b>{{ money(recordTotal(record)) }}</b> جنيه</p> }
+      </header>
+    } @empty { <header class="hero"><div><h1>ابدأ بأول شهر</h1><p>أضف العميل، ثم اضغط على الشهر لفتحه وسجّل نقلاته.</p></div></header> }
+
+    <div class="window">
+    <app-year-page [activeId]="active?.id ?? ''" (opened)="openRecord($event)" />
+    @for (record of open; track record.id) {
+    <section class="sheet" [attr.aria-label]="'نقلات ' + record.month">
       @if (siblings.length > 1) { <div class="chips siblings">@for (item of siblings; track item.id; let i = $index) { <button type="button" class="chip" [class.on]="item.id === record.id" (click)="openRecord(item)">سجل {{ digits(i + 1) }}</button> }</div> }
       @if (record.trips.length) {
         <div class="tools">
           <input type="search" aria-label="بحث في النقلات" placeholder="ابحث باسم السائق أو الوجهة" [(ngModel)]="query" />
           @if (query.trim()) { <span>{{ countTrips(visibleTrips.length) }}، <b>{{ money(visibleTotal) }}</b> جنيه</span> }
-          <button type="button" class="button outline export" [disabled]="exporting" (click)="exportExcel()">{{ exporting ? 'جارٍ التجهيز...' : 'تحميل Excel' }}</button>
+          <button type="button" class="button outline small export" [disabled]="exporting" (click)="exportExcel()">{{ exporting ? 'جارٍ التجهيز...' : 'تحميل Excel' }}</button>
         </div>
       }
 
@@ -50,7 +49,7 @@
           }
         </ul>
         @if (query.trim() && !visibleTrips.length) { <p class="none-yet">لا توجد نقلات مطابقة للبحث.</p> }
-        <div class="add-bar"><button type="button" class="button record" (click)="stepping = true">نقلة جديدة</button></div>
+        <div class="add-bar"><button type="button" class="button primary" (click)="stepping = true">نقلة جديدة</button></div>
       } @else {
         <table class="trips-table">
           <thead><tr><th scope="col">رقم</th><th scope="col">اليوم</th><th scope="col">السائق والسيارة</th><th scope="col">الوجهة</th><th scope="col">النولون</th><th scope="col">الإضافات</th><th scope="col">الإجمالي</th></tr></thead>
@@ -75,37 +74,37 @@
         <div class="entry"><app-ledger-row [record]="record" [number]="nextNumber(record)" (saved)="tripSaved($event)" /></div>
       }
       <button type="button" class="link another" [disabled]="openingAnother" (click)="openAnother(record)">فتح سجل إضافي لنفس الشهر</button>
-    </main>
+    </section>
     }
-  </div>
+    </div>
+  </main>
   @if (stepping && active) { <app-trip-steps [record]="active" (closed)="stepping = false" (saved)="tripSaved($event)" /> }
   @if (phone && active && editedTrip) { <app-trip-form [record]="active" [trip]="editedTrip" (closed)="editing = ''" (saved)="tripSaved($event)" (remove)="askDelete($event)" /> }
   }
 
   @if (view === 'people') {
-    <main class="leaf page">
-      <div class="page-head"><h1>السائقون والسيارات</h1></div>
+    <main class="section people">
+      <header class="hero"><div><h1>السائقون والسيارات</h1><p>اختر سيارة كل سائق مرة واحدة، وستظهر وحدها عند تسجيل نقلة له.</p></div></header>
       <div class="columns">
-        <section class="wide">
-          <div class="section-head"><h2>السائقون</h2><button type="button" class="button outline" (click)="startAdding('drivers')">إضافة سائق</button></div>
+        <section class="panel wide">
+          <div class="window-bar section-head"><h2>السائقون</h2><button type="button" class="button outline small" (click)="startAdding('drivers')">إضافة سائق</button></div>
           @if (adding === 'drivers') { <ng-container [ngTemplateOutlet]="addForm" [ngTemplateOutletContext]="{ label: 'اسم السائق' }" /> }
-          <p class="hint">السيارة المختارة تظهر تلقائياً عند اختيار السائق في نقلة جديدة.</p>
           <ul class="list">
             @for (driver of drivers; track driver.id) {
-              <li class="line"><b>{{ driver.name }}</b>
+              <li class="line"><span class="avatar" aria-hidden="true">{{ driver.name.charAt(0) }}</span><b>{{ driver.name }}</b>
                 <select [attr.aria-label]="'سيارة ' + driver.name" [ngModel]="driver.default_vehicle_id || ''" (ngModelChange)="setDefaultVehicle(driver.id, $event)"><option value="">بدون سيارة ثابتة</option>@for (car of vehicles; track car.id) { <option [value]="car.id">{{ car.type }} {{ car.plate || 'بدون لوحة' }}</option> }</select></li>
             } @empty { <li class="none-yet">لا يوجد سائقون بعد.</li> }
           </ul>
         </section>
-        <section>
-          <div class="section-head"><h2>السيارات</h2><button type="button" class="button outline" (click)="startAdding('vehicles')">إضافة سيارة</button></div>
+        <section class="panel">
+          <div class="window-bar section-head"><h2>السيارات</h2><button type="button" class="button outline small" (click)="startAdding('vehicles')">إضافة سيارة</button></div>
           @if (adding === 'vehicles') { <ng-container [ngTemplateOutlet]="addForm" [ngTemplateOutletContext]="{ label: 'رقم اللوحة (إن وُجد)' }" /> }
           <ul class="list">
             @for (car of vehicles; track car.id) { <li class="line"><app-plate [plate]="car.plate" /><span>{{ car.type }}</span></li> } @empty { <li class="none-yet">لا توجد سيارات بعد.</li> }
           </ul>
         </section>
-        <section>
-          <div class="section-head"><h2>المقاولون</h2><button type="button" class="button outline" (click)="startAdding('contractors')">إضافة مقاول</button></div>
+        <section class="panel">
+          <div class="window-bar section-head"><h2>المقاولون</h2><button type="button" class="button outline small" (click)="startAdding('contractors')">إضافة مقاول</button></div>
           @if (adding === 'contractors') { <ng-container [ngTemplateOutlet]="addForm" [ngTemplateOutletContext]="{ label: 'اسم المقاول' }" /> }
           <ul class="list">
             @for (item of contractors; track item.id) { <li class="line"><b>{{ item.name }}</b></li> } @empty { <li class="none-yet">لا يوجد مقاولون بعد.</li> }
@@ -140,13 +139,13 @@
   </form>
 </ng-template>
 } @else {
-<main class="login">
-  <form class="login-card" (submit)="$event.preventDefault(); login()">
-    <h1>شركة الرحمة</h1><p>سجلات النقلات الشهرية</p>
+<main class="section login">
+  <div class="welcome"><h1>شركة الرحمة</h1><p>نقلات كل شهر وحساباتها في مكان واحد.</p></div>
+  <form class="card" (submit)="$event.preventDefault(); login()">
     <div class="field"><label for="username">اسم المستخدم</label><input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" [(ngModel)]="loginUsername" /></div>
     <div class="field"><label for="password">كلمة المرور</label><input id="password" name="password" type="password" autocomplete="current-password" [(ngModel)]="loginPassword" /></div>
     @if (loginError) { <p class="alert" role="alert">{{ loginError }}</p> }
-    <button type="submit" class="button primary grow" [disabled]="!loginUsername.trim() || !loginPassword || signingIn">{{ signingIn ? 'جارٍ الدخول...' : 'دخول' }}</button>
+    <button type="submit" class="button primary" [disabled]="!loginUsername.trim() || !loginPassword || signingIn">{{ signingIn ? 'جارٍ الدخول...' : 'دخول' }}</button>
   </form>
 </main>
 }
