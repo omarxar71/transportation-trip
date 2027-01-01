@@ -40,7 +40,7 @@ export class LedgerRowComponent extends TripDraft {
   }
   /** The chosen name leaves the strip, so it shows only what you could pick instead. */
   private matching(names: string[], typed: string): string[] {
-    return names.filter(name => name !== typed.trim() && (names.includes(typed.trim()) || this.fits(name, typed))).slice(0, 8);
+    return names.filter(name => name !== typed.trim() && (names.includes(typed.trim()) || this.fits(name, typed))).slice(0, 6);
   }
 
   enter(cell: Cell): void { if (this.cell !== cell) this.pointed = -1; this.cell = cell; }

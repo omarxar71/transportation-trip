@@ -119,10 +119,10 @@ app-picker { display: flex; flex-direction: column; gap: 8px; }
 .line-extra { min-height: 44px; padding: 4px; border: 1px dashed var(--edge); border-radius: 5px; background: none; color: var(--brand); }
 .line-extra[aria-expanded=true] { background: var(--chip); border-style: solid; }
 .line-total { padding-inline-start: 6px; font-size: 17px; }
-.line-under { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-height: 58px; padding: 5px 10px 8px; }
+.line-under { display: flex; align-items: flex-start; gap: 7px; min-height: 58px; padding: 5px 10px 8px; }
 .offer { min-height: 40px; padding: 4px 13px; border: 2px solid transparent; border-radius: 6px; background: var(--chip); }
 .offer:hover, .offer.on { border-color: var(--brand); background: #fff; }
-.push { flex: 1; }
+.offers { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .line-form > p { padding: 0 12px 8px; }
 .line-form > p.alert { margin: 0 10px 10px; padding: 10px 14px; }
 .line-auto { color: var(--ink-2); font-size: 15px; }

@@ -10,11 +10,12 @@
   </div>
 
   <div class="line-under">
+    <div class="offers">
     @if (offers.length) {
       <span class="hint">{{ offerLabel }}:</span>
       @for (offer of offers; track offer; let i = $index) { <button type="button" class="offer" tabindex="-1" [class.on]="i === pointed" (mousedown)="$event.preventDefault()" (click)="take(offer)">{{ offer }}</button> }
     }
-    <span class="push"></span>
+    </div>
     @if (asking) {
       <span role="alert">لم يُحفظ التعديل.</span>
       <button type="button" class="button quiet" (click)="closed.emit()">إغلاق بدون حفظ</button>
